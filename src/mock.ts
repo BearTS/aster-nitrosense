@@ -1161,3 +1161,59 @@ export const mockGameDlcs: Record<string, MockDlc[]> = {
   ],
   "steam:1086940": Array.from({ length: 9 }, (_, n) => steamDlc(2449460 + n, `Baldur's Gate 3 - Digital Deluxe Pack ${n + 1}`, n < 2, n === 0)),
 };
+
+/** Mods and trainers in a browser: one game with a page on Nexus Mods, one nothing certain is known of, one with an
+ *  anti-cheat, one with a similar name only. */
+const mockModSources: Record<string, object> = {
+  "steam:292030": { domain: "witcher3", blocked: null, warn: false, ask: [] },
+  "steam:1091500": { domain: "cyberpunk2077", blocked: null, warn: true, ask: [] },
+  "steam:1245620": { domain: "eldenring", blocked: "antiCheat", warn: false, ask: [] },
+  "steam:753640": { domain: "", blocked: null, warn: false, ask: [{ domain: "outerwilds", name: "Outer Wilds" }] },
+};
+type MockMod = { key: string; name: string; version: string | null; enabled: boolean; order: number; target: string; installedAt: number };
+const mockInstalledMods: Record<string, MockMod[]> = {
+  "steam:292030": ["HD Reworked", "Better Icons", "Fast Travel Anywhere"].map((name, order) =>
+    ({ key: `nexus:witcher3:${order + 1}:1`, name, version: `1.${order}`, enabled: order !== 1, order, target: "Mods", installedAt: 0 })),
+};
+let mockNexusUser: object | null = null;
+export async function mockMods(command: string, args: Record<string, unknown>): Promise<unknown> {
+  await new Promise((resolve) => setTimeout(resolve, 250));
+  const id = String(args.id);
+  const mods = mockInstalledMods[id] ??= [];
+  switch (command) {
+    case "mods_available": return mockModSources[id] ? { provider: "nexus", url: "https://www.nexusmods.com", ...mockModSources[id] } : null;
+    case "mods_match": if (args.domain) mockModSources[id] = { domain: args.domain, blocked: null, warn: false, ask: [] }; else delete mockModSources[id]; return null;
+    case "mods_browse": return { more: args.page === 0, mods: Array.from({ length: 8 }, (_, n) => ({ id: Number(args.page) * 8 + n + 1, name: `${args.list} mod ${Number(args.page) * 8 + n + 1}`,
+      summary: "A sample mod, to look at the list in a browser.", author: "Aster", version: "1.0", picture: null, url: "https://www.nexusmods.com" })) };
+    case "mod_files": return [{ id: 1, name: "Main archive", version: "1.0", sizeBytes: 48_000_000, main: true }, { id: 2, name: "Optional textures", version: null, sizeBytes: 310_000_000, main: false }];
+    case "mods_installed": return [...mods];
+    case "mods_apply": {
+      let next = [...mods];
+      for (const change of args.changes as { kind: string; key?: string; keys?: string[] }[]) {
+        if (change.kind === "remove") next = next.filter((mod) => mod.key !== change.key);
+        else if (change.kind === "order") next.sort((a, b) => change.keys!.indexOf(a.key) - change.keys!.indexOf(b.key));
+        else next = next.map((mod) => mod.key === change.key ? { ...mod, enabled: change.kind === "enable" } : mod);
+      }
+      return [...mockInstalledMods[id] = next];
+    }
+    case "mod_install_local": case "mod_install": return { kind: "chooseTarget", key: "local:1", name: "Sample mod", roots: ["Mods", ""] };
+    case "mod_place": return [...mockInstalledMods[id] = [...mods, { key: String(args.key), name: "Sample mod", version: null, enabled: true, order: mods.length, target: String(args.target), installedAt: 0 }]];
+    case "nexus_account": return mockNexusUser;
+    case "nexus_sign_in": return mockNexusUser = { name: "Player", premium: true, hourlyRemaining: 480, dailyRemaining: 19_800 };
+    case "nexus_sign_out": mockNexusUser = null; return null;
+    default: return null;
+  }
+}
+
+const mockTrainer: Record<string, { path: string; name: string; enabled: boolean; changed: boolean; gameVersion: string | null; fits: boolean } | null> = {};
+export async function mockTrainers(command: string, args: Record<string, unknown>): Promise<unknown> {
+  await new Promise((resolve) => setTimeout(resolve, 250));
+  const id = String(args.id);
+  if (command === "trainer_search") return [{ title: "The Witcher 3: Wild Hunt Trainer", url: "https://flingtrainer.com/trainer/sample/", exact: true }];
+  const known = mockTrainer[id];
+  if (command === "trainer_enable" && known) mockTrainer[id] = { ...known, enabled: !!args.on };
+  if (command === "trainer_set") mockTrainer[id] = args.path ? { path: String(args.path), name: String(args.path).split("\\").pop()!, enabled: false, changed: false, gameVersion: null, fits: false } : null;
+  if (command === "trainer_download") mockTrainer[id] = { path: "C:\\Trainers\\Sample.Trainer-FLiNG.exe", name: "Sample.Trainer-FLiNG.exe", enabled: false, changed: false, gameVersion: "v1.0-v4.04", fits: true };
+  const reason = id === "steam:1245620" ? "antiCheat" : id === "steam:1091500" ? "unknown" : undefined;
+  return { allowed: !reason, reason, trainer: mockTrainer[id] ?? null };
+}

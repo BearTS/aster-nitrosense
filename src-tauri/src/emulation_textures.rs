@@ -1058,6 +1058,11 @@ pub(crate) fn unpack_rar(archive: &Path, staging: &Path, stop: &AtomicBool) -> R
 #[cfg(not(windows))]
 pub(crate) fn unpack_rar(_: &Path, _: &Path, _: &AtomicBool) -> Result<(), &'static str> { Err(UNREADABLE) }
 
+/// Convenience wrapper for mods/ that does not support cancellation.
+pub(crate) fn unpack_rar_simple(archive: &Path, output: &Path) -> Result<(), String> {
+    unpack_rar(archive, output, &AtomicBool::new(false)).map_err(|e| e.to_string())
+}
+
 /// The console form of Windows tar cannot represent every RAR5 filename.
 fn extract(archive: &Path, staging: &Path, cancelled: &AtomicBool, target: &Target, pack: &Pack) -> Result<(), String> {
     if cancelled.load(Ordering::Acquire) { return Err(CANCELLED.into()); }

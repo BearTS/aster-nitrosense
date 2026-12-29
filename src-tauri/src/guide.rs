@@ -427,6 +427,7 @@ mod native {
         if crate::login_window::owns(foreground) { Some(LoginSurface::Window) }
         else if crate::amazon_games::signin::owns(foreground) { Some(LoginSurface::Child("amazon-games-login")) }
         else if crate::artwork_account::owns(foreground) { Some(LoginSurface::Child("artwork-provider-account")) }
+        else if crate::mods::nexus_page::owns(foreground) { Some(LoginSurface::Child(crate::mods::nexus_page::PANEL)) }
         else { None }
     }
 
@@ -2986,7 +2987,7 @@ mod native {
         if crate::steam_dialog_frame::framed() == Some(foreground) {
             return crate::steam_dialog_frame::controller_target(foreground).map(Scope::SteamPrompt);
         }
-        if crate::amazon_games::signin::owns(foreground) || crate::artwork_account::owns(foreground) { return Some(Scope::AccountPanel); }
+        if crate::amazon_games::signin::owns(foreground) || crate::artwork_account::owns(foreground) || crate::mods::nexus_page::owns(foreground) { return Some(Scope::AccountPanel); }
         if crate::login_window::owns(foreground) {
             return Some(if Scope::app_dialog(foreground) { Scope::AppDialog } else { Scope::Browser });
         }

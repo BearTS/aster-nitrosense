@@ -98,6 +98,9 @@ function fixture() {
     TRASH: null, DOWNLOAD: null, BAG_ICON: null, SettingsShortcutIcon: noop,
     faceLabel: key => key.toUpperCase(), setArmed: value => { state.armed = value; },
     installOrigin: noop, beginInstall: noop, offAccount: false, storeGame: {}, gameDlcs: [], setPickingDlc: noop,
+    get mods() { return state.mods ?? { source: null, installed: [] }; }, get trainer() { return state.trainer; },
+    MODS_ICON: null, TRAINER_ICON: null, TRAINER_ON_ICON: null, setShowingMods: noop, setShowingTrainer: noop,
+    enableTrainer: async (id, on) => { calls.push(["enableTrainer", id, on]); },
     UPDATE_ICON: null, startStoreUpdate: row => calls.push(["startStoreUpdate", row.id]),
     hasAchievements: false, failedEmulator: false, closing: false, playtime: [],
     activityOrigin: noop, locale: () => "en", size: String,
@@ -462,6 +465,35 @@ test("an unsuccessful uninstall leaves the local game and its actions intact", a
   assert.equal(ui.actions().find(b => b.id === "uninstall").label, "Uninstall");
   assert.match(ui.notices[0], /Offline/);
   assert.deepEqual(ui.calls, [["uninstallGame", game.id]]);
+});
+
+test("Mods and Trainer show only when there is something to offer, and never while the game runs", () => {
+  const ui = fixture();
+  const ids = () => Array.from(ui.actions(), button => button.id).filter(id => /mods|trainer/.test(id));
+  assert.deepEqual(ids(), []);
+  ui.state.mods = { source: null, installed: [{ key: "local:1" }] };
+  assert.deepEqual(ids(), ["mods"]);
+  ui.state.mods = { source: { domain: "game" }, installed: [] };
+  ui.state.trainer = { allowed: false, reason: "unknown", trainer: null };
+  assert.deepEqual(ids(), ["mods"]);
+  ui.state.trainer = { allowed: true, trainer: null };
+  assert.deepEqual(ids(), ["mods", "trainer"]);
+  ui.state.running = [game];
+  assert.deepEqual(ids(), []);
+});
+
+test("the trainer's switch stands beside Play only for a confirmed file in a game without an anti-cheat", () => {
+  const ui = fixture();
+  const beside = () => ui.actions().find(button => button.id === "trainer-launch");
+  ui.state.trainer = { allowed: true, trainer: { enabled: false, changed: false } };
+  assert.deepEqual(Array.from(ui.actions().slice(0, 2), button => button.id), ["play", "trainer-launch"]);
+  assert.match(beside().label, /off$/);
+  beside().run();
+  assert.deepEqual(ui.calls, [["enableTrainer", game.id, true]]);
+  ui.state.trainer = { allowed: true, trainer: { enabled: false, changed: true } };
+  assert.equal(beside(), undefined);
+  ui.state.trainer = { allowed: false, reason: "antiCheat", trainer: { enabled: true, changed: false } };
+  assert.equal(beside(), undefined);
 });
 
 test("Steam purchase and launch failures never fall back to external navigation", async () => {

@@ -1672,7 +1672,7 @@ fn refused(app: &AppHandle, front: HWND, pid: u32) -> Answer {
     // One that is only seen here: in the folder of the program itself, or already at work in it.
     // At work OptiScaler stays out for good, whatever was chosen here; a file beside the program may be an old leftover.
     let at_work = modules.iter().any(|(name, _)| crate::setup_pad::anti_cheat_name(name));
-    if at_work { crate::optiscaler::seen_at_work(app, &id); }
+    if at_work { crate::game_guard::seen_at_work(app, &id); }
     if crate::launcher::compositor_choice(app, &id).is_none() && (at_work || crate::setup_pad::anti_cheat(Path::new(&exe)).is_some()) {
         guard_found(&id, true, true);
         return Later("it has an anti-cheat")

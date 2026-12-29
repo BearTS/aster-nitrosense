@@ -18,6 +18,10 @@ import { patchAster } from "../aster";
 import { EditionPicker, type PickerUse } from "../components/EditionPicker";
 import { FolderPicker } from "../components/FolderPicker";
 import { installGameDlc, prefetchGameExtras, useGameDlcs, type GameDlc } from "../gameLanguages";
+import { useGameMods } from "../mods";
+import { ModsPanel } from "../components/ModsPanel";
+import { TrainerPanel } from "../components/TrainerPanel";
+import { enableTrainer, useTrainer } from "../trainers";
 import { BAG_ICON, DOWNLOAD, MOVE_ICON, SourceIcon, useFaceLabels } from "../components/Glyph";
 import { cancelGameMove, useGameMove } from "../gameMove";
 import { useCountdown } from "../countdown";
@@ -292,6 +296,10 @@ function dlcChoice(game: Game, dlcs: GameDlc[]): PickerUse {
 /** Two editions stacked: distinct from the game options' lines. */
 const EDITIONS_ICON = <><rect x="8" y="3.5" width="12.5" height="13" rx="2.4" /><path d="M5 7.5v10.6a2.4 2.4 0 0 0 2.4 2.4H16" /></>;
 const PLAY_ICON = <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none" />;
+/** Tabler «puzzle» and «wand». */
+const MODS_ICON = <path d="M4 7h3a1 1 0 0 0 1 -1v-1a2 2 0 0 1 4 0v1a1 1 0 0 0 1 1h3a1 1 0 0 1 1 1v3a1 1 0 0 0 1 1h1a2 2 0 0 1 0 4h-1a1 1 0 0 0 -1 1v3a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1 -1v-1a2 2 0 0 0 -4 0v1a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1h1a2 2 0 0 0 0 -4h-1a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1" />;
+const TRAINER_ICON = <path d="M6 21l15 -15l-3 -3l-15 15l3 3 M15 6l3 3 M9 3a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2 M19 13a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2" />;
+const TRAINER_ON_ICON = <g stroke="var(--accent)">{TRAINER_ICON}</g>;
 /** Tabler «refresh», the mark updates have in the activities and on the covers. */
 const UPDATE_ICON = <path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4 M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" />;
 const PAUSE_ICON = <path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="currentColor" stroke="none" />;
@@ -533,6 +541,10 @@ export function Details() {
   const [pickingDlc, setPickingDlc] = useState(false);
   const steamContent = useStore((s) => !!detailsId && s.steamContentId === detailsId);
   const closeSteamContent = () => useStore.setState({ steamContentId: null });
+  const mods = useGameMods(open ? game : null);
+  const [showingMods, setShowingMods] = useState(false);
+  const trainer = useTrainer(open ? game : null);
+  const [showingTrainer, setShowingTrainer] = useState(false);
   // Its languages too, so the game's Properties have them ready.
   useEffect(() => { prefetchGameExtras(game); }, [game?.id, game?.installed]); // eslint-disable-line react-hooks/exhaustive-deps
   const passTitle = useStore(() => !!game && isPassTitle(game));
@@ -589,6 +601,8 @@ export function Details() {
     setPickingEdition(false);
     setPickingDlc(false);
     closeSteamContent();
+    setShowingMods(false);
+    setShowingTrainer(false);
     if (!detailsId) return;
     let live = true;
     void fetchGameInfo(detailsId, 30_000).catch(() => {}).then(() => { if (live) setInfoAsked(detailsId); });
@@ -707,6 +721,19 @@ export function Details() {
       actions.splice(actions.findIndex((action) => action.id === "options") + 1, 0,
         { id: "dlc", label: t("DLC"), icon: EDITIONS_ICON, run: () => setPickingDlc(true) });
     }
+    if (!install && !move && !uninstalling && !running.some((r) => r.id === game.id)) {
+      const extras: Action[] = [];
+      if (mods.source || mods.installed.length) extras.push({ id: "mods", label: t("Mods"), icon: MODS_ICON, run: () => setShowingMods(true) });
+      // Kept while one is set, so it can be taken away after an anti-cheat came.
+      if (trainer?.allowed || trainer?.trainer) extras.push({ id: "trainer", label: t("Trainer"), icon: TRAINER_ICON, run: () => setShowingTrainer(true) });
+      actions.splice(actions.findIndex((action) => action.id === (gameDlcs.length ? "dlc" : "options")) + 1, 0, ...extras);
+      const set = trainer?.allowed && !trainer.trainer?.changed ? trainer.trainer : null;
+      const play = actions.findIndex((action) => action.id === "play");
+      if (set && play >= 0) actions.splice(play + 1, 0, {
+        id: "trainer-launch", label: set.enabled ? t("Launch with trainer: on") : t("Launch with trainer: off"), icon: set.enabled ? TRAINER_ON_ICON : TRAINER_ICON,
+        run: () => void enableTrainer(game.id, !set.enabled).catch((error) => toast(errorText(error), "warn", "system", game.id)),
+      });
+    }
   }
   // An update waiting: «Update» stands before «Play». The page still opens on «Play».
   if (game?.installed && update?.actionable && !install && !move && !uninstalling && !failedEmulator && !running.some((r) => r.id === game.id)) {
@@ -768,8 +795,8 @@ export function Details() {
   const fullscreenOverlay = achievements || hasViewing;
   // Andrea, 10 Dec: the game's theme keeps playing over its pictures; only a video, which has its own sound, stops it.
   // Andrea, 11 Dec (E70): the game's theme goes on while its achievements are open over the page.
-  useDetailsThemeCover(detailsId, viewing?.kind === "video" || !!choosing || pickingEdition || pickingDlc || steamContent || uninstalling || !!askingInstall || askingProgram);
-  useScreenEntry(fullscreenOverlay || choosing || pickingEdition || pickingDlc || steamContent ? null : game?.id ?? null, page);
+  useDetailsThemeCover(detailsId, viewing?.kind === "video" || !!choosing || pickingEdition || pickingDlc || steamContent || showingMods || showingTrainer || uninstalling || !!askingInstall || askingProgram);
+  useScreenEntry(fullscreenOverlay || choosing || pickingEdition || pickingDlc || steamContent || showingMods || showingTrainer ? null : game?.id ?? null, page);
   useLayoutEffect(() => {
     const closed = wasFullscreen.current && !fullscreenOverlay;
     wasFullscreen.current = fullscreenOverlay;
@@ -1214,6 +1241,8 @@ export function Details() {
           <SteamContentPanel key="steam-content" game={game} dlcs={gameDlcs} onClose={closeSteamContent}
             onDlc={gameDlcs.length && !install && !move ? () => setPickingDlc(true) : undefined} />
         )}
+        {showingMods && <ModsPanel key="mods" game={game} onClose={() => setShowingMods(false)} />}
+        {showingTrainer && <TrainerPanel key="trainer" game={game} onClose={() => setShowingTrainer(false)} />}
         {choosing && (
           <PackagePicker key="packages" game={game} items={choosing.items} onClose={() => setChoosing(null)} onInstall={(packages, origin) => {
             if (game.source === "xbox") useStore.setState({ installAsk: { id: game.id, packages, anyway: choosing.anyway } });

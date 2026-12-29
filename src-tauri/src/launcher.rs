@@ -885,6 +885,7 @@ pub fn launch(app: &AppHandle, game: &Game, curtain_hold_ms: Option<u64>,
     // The first copy into a game's folder can take seconds (three and a half in LEGO Batman's, 28 Dec): it goes on under
     // the launch screen, not before it.
     if resolved.is_none() { crate::optiscaler::before_launch(app, &game.id); }
+    if resolved.is_none() { crate::mods::before_launch(app, &game.id); }
     // In those seconds the player may have closed this launch or started another game: two never start.
     #[cfg(windows)]
     if resolved.is_none() && curtain.as_ref().is_some_and(|guard|
@@ -3127,6 +3128,7 @@ fn started(app: &AppHandle, id: &str) -> (bool, Option<Instant>, i64) {
         crate::achievement_events::watch(app, id, started_at);
         crate::game_power::follow(app);
         crate::lossless_scaling::game_started(app, id);
+        if from_aster { crate::trainers::game_started(app, id); }
         // A GOG game's box with only OK, which its fullscreen window can cover (gog_dialog.rs).
         #[cfg(windows)]
         crate::gog_dialog::watch(app, id);

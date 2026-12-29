@@ -294,6 +294,15 @@ codes! {
     LibraryRecordSkipped => "library.record_skipped",
     LibraryStoreUnreadable => "library.store_unreadable",
 
+    // Mods from Nexus Mods or an archive (mods/).
+    ModsNetwork => "mods.network",
+    ModsSignIn => "mods.sign_in",
+    ModsLimit => "mods.limit",
+    ModsUnpackFailed => "mods.unpack_failed",
+    ModsDeployFailed => "mods.deploy_failed",
+    TrainerUnavailable => "trainer.unavailable",
+    TrainerStartFailed => "trainer.start_failed",
+
     // Games moved between drives by Aster itself (store_game_move.rs).
     MoveFileInUse => "move.file_in_use",
     MoveCopyFailed => "move.copy_failed",
