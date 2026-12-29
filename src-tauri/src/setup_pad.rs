@@ -604,7 +604,9 @@ fn shared_folder(folder: &std::path::Path) -> bool {
 
 pub(crate) fn anti_cheat_name(name: &str) -> bool {
     let name: String = name.to_ascii_lowercase().chars().filter(char::is_ascii_alphanumeric).collect();
-    ["easyanticheat", "battleye", "eaanticheat", "startprotectedgame", "anticheat", "gameguard", "xigncode", "equ8", "randgrid", "faceit", "punkbuster", "vanguard"].iter().any(|known| name.starts_with(known))
+    ["easyanticheat", "battleye", "eaanticheat", "startprotectedgame", "anticheat", "gameguard", "xigncode", "equ8", "randgrid", "faceit", "punkbuster", "vanguard",
+        // HoYoverse's, the one of Naraka and Marvel Rivals, and Nexon's.
+        "mhyprot", "hoyokprotect", "neacclient", "neacsafe", "blackcipher"].iter().any(|known| name.starts_with(known))
 }
 
 #[link(name = "ntdll")]
@@ -1265,7 +1267,7 @@ mod tests {
 
     #[test]
     fn a_game_with_an_anti_cheat_is_never_held_still() {
-        for name in ["EasyAntiCheat", "EasyAntiCheat_EOS", "BattlEye", "EAAntiCheat.GameServiceLauncher.exe", "start_protected_game.exe"] {
+        for name in ["EasyAntiCheat", "EasyAntiCheat_EOS", "BattlEye", "EAAntiCheat.GameServiceLauncher.exe", "start_protected_game.exe", "mhyprot3.sys", "HoYoKProtect.sys", "NeacSafe64.sys", "BlackCipher64.aes"] {
             assert!(anti_cheat_name(name), "{name}");
         }
         for name in ["SMB1R.exe", "Engine", "battle", "easy"] { assert!(!anti_cheat_name(name), "{name}"); }
