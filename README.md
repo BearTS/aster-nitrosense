@@ -22,6 +22,7 @@ Aster NitroSense is a fork of [Aster](https://github.com/LoZazaMastro/Aster) by 
 
 - **[Acer Nitro and Predator controls](#acer-nitro-and-predator)** — fans, lighting and power in the Control Center, through OpenSense.
 - **[Custom stores](#custom-stores)** — your own game catalog, from a `catalog.json` you host.
+- **[Open catalog](docs/open-catalog.md)** — open-source games and freeware, from a signed list.
 - **[Streaming in Gaming Mode](#streaming-in-gaming-mode)** — a change meant to stop the black screen in Vibepollo.
 
 This fork has no installer of its own yet: the download below is the original Aster, without these features. Aster's built-in update also comes from the original project and replaces this version. To build it yourself, see [CONTRIBUTING.md](CONTRIBUTING.md#building-the-app).

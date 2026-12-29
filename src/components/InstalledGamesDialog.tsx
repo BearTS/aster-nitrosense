@@ -6,7 +6,7 @@ import { api, type InstalledDrive } from "../api";
 import { errorText, locale, t } from "../i18n";
 import { Layer, useInput } from "../input";
 import { ease, screenEntryDuration } from "../motion";
-import { isGame, uninstall, useStore } from "../store";
+import { isGame, openCatalogId, uninstall, useStore } from "../store";
 import type { Game } from "../types";
 import { size } from "../util";
 import { ActionConfirmation } from "./ActionConfirmation";
@@ -24,7 +24,7 @@ import "./installed-games-dialog.css";
 
 /** Games Aster can remove: its own installs, and those of stores whose uninstaller it can start
  *  (uninstall.rs). A game added by hand, or one from a launcher Aster can't drive, stays. */
-const canUninstall = (game: Game) => game.managedInstall || ["steam", "xbox", "gog", "battlenet", "itch", "ea", "ubisoft", "epic"].includes(game.source);
+const canUninstall = (game: Game) => game.managedInstall || !!openCatalogId(game) || ["steam", "xbox", "gog", "battlenet", "itch", "ea", "ubisoft", "epic"].includes(game.source);
 
 /** `C:` for a folder or a drive root. */
 const driveOf = (path?: string | null) => /^[a-z]:/i.test(path ?? "") ? path!.slice(0, 2).toUpperCase() : null;

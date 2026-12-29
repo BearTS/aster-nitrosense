@@ -1,6 +1,7 @@
 import { useGameUpdate } from "../storeUpdates";
 import { startStoreUpdate } from "../store";
 import { customStoreHasDownload } from "../customStores";
+import { updateCatalogGame, useCatalogItem, useOpenCatalog } from "../openCatalog";
 import { howLongToBeatIcon, PlaytimeDialog, PlaytimeLabel, usePlaytime } from "../components/Playtime";
 import { ScrollingDescription } from "../components/ScrollingDescription";
 import { isEmulatedGame } from "./libraryView";
@@ -45,7 +46,7 @@ import { ease, spring, useScreenEntry } from "../motion";
 import { SteamFamily, SteamFriends } from "../components/SteamFamily";
 import { useSteamInstallCancel } from "../components/SteamInstallCancel";
 import { gamePassPartner } from "../gamePassPartners";
-import { askCancel, askStoreAccount, pauseSteamTransfer, resumeSteamTransfer, checkAccess, isPassTitle, closeGameDetails, closeRunning, gameById, installEdition, isCatalog, isCustomStoreItem, isGame, isOpenCatalogItem, isStoreItem, launchFromDetails, openGameMenu, removeCustomGameFromAster, sourceLabel, startInstall, steamAchievementSession, toast, uninstall, useStore } from "../store";
+import { askCancel, askStoreAccount, pauseSteamTransfer, resumeSteamTransfer, checkAccess, isPassTitle, closeGameDetails, closeRunning, gameById, installEdition, isCatalog, isCustomStoreItem, isDownloadItem, isGame, isOpenCatalogItem, isStoreItem, launchFromDetails, openCatalogId, openGameMenu, removeCustomGameFromAster, sourceLabel, startInstall, steamAchievementSession, toast, uninstall, useStore } from "../store";
 import { chooseProgram, pauseTransfer, resumeTransfer, useTransfers, waitsForProgram } from "../transfers";
 import { watchTrailer } from "../trailer";
 import { claimTrailerAudio } from "../gameThemePreviewAudio";
@@ -393,8 +394,8 @@ function actionsFor(game: Game, running: boolean, install: InstallProgress | und
   if (showAchievements) {
     list.push({ id: "achievements", label: t("Achievements"), icon: TROPHY, run: showAchievements });
   }
-  // One Aster installed itself is uninstalled instead, files and all.
-  if (game.source === "custom" && !game.managedInstall) {
+  // A game of the open catalog or managed install is uninstalled with its files instead (below).
+  if (game.source === "custom" && !game.managedInstall && !openCatalogId(game)) {
     // A game added by hand has nothing to uninstall: it leaves Aster instead.
     list.push({
       id: "remove",
@@ -540,6 +541,13 @@ export function Details() {
   const install = useStore((s) => (detailsId ? s.installs[detailsId] : undefined));
   const move = useGameMove(detailsId);
   const update = useGameUpdate(detailsId);
+  const listed = useCatalogItem(game);
+  // The update downloads as the catalog's entry: its progress is in Activities.
+  const updates = useOpenCatalog((s) => s.updates);
+  const catalogUpdate = useStore((s) => {
+    const id = game?.installed ? openCatalogId(game) : undefined;
+    return !id ? undefined : s.installs[id] ? "running" : updates.includes(id) ? "available" : undefined;
+  });
   useCountdown(install?.phase === "retrying" ? install.retryAt : undefined);
   const steamCancel = useSteamInstallCancel(open ? game : null, install);
   const supportsAchievements = game && !isCatalog(game) && !isStoreItem(game) && achievementSource(game);
@@ -660,7 +668,7 @@ export function Details() {
       },
     });
   }
-  if (game?.installed && !move && !(game.source === "steam" && install) && (game.managedInstall || game.source === "xbox" || game.source === "steam" || ["itch", "battlenet", "gog", "ea", "ubisoft"].includes(game.source)) && !running.some((r) => r.id === game.id)) {
+  if (game?.installed && !move && !(game.source === "steam" && install) && (game.managedInstall || game.source === "xbox" || game.source === "steam" || ["itch", "battlenet", "gog", "ea", "ubisoft"].includes(game.source) || !!openCatalogId(game)) && !running.some((r) => r.id === game.id)) {
     actions.push({
       id: "uninstall",
       label: uninstalling ? t("Uninstalling…") : armed ? t("Press {button} again", { button: faceLabel("a") }) : t("Uninstall"),
@@ -686,7 +694,7 @@ export function Details() {
   if (game) {
     const after = actions.findIndex((action) => action.id === "achievements");
     const at = after >= 0 ? after + 1 : actions.findIndex((action) => action.id === "quit") + 1 || 1;
-    if (!isCustomStoreItem(game) && !isOpenCatalogItem(game)) actions.splice(at, 0, { id: "options", label: t("Game options"), icon: <path d="M5 7h14M5 12h14M5 17h14" />, run: () => openGameMenu(game) });
+    if (!isDownloadItem(game)) actions.splice(at, 0, { id: "options", label: t("Game options"), icon: <path d="M5 7h14M5 12h14M5 17h14" />, run: () => openGameMenu(game) });
     if (playtime.length) actions.splice(at, 0, {
       id: "hltb", icon: howLongToBeatIcon, run: () => setPlaytimeOpen(true),
       label: ["HowLongToBeat", ...playtime.map(row => row.label === "HowLongToBeat" ? row.duration : row.label + " " + row.duration)].join(", "),
@@ -703,6 +711,12 @@ export function Details() {
   // An update waiting: «Update» stands before «Play». The page still opens on «Play».
   if (game?.installed && update?.actionable && !install && !move && !uninstalling && !failedEmulator && !running.some((r) => r.id === game.id)) {
     actions.unshift({ id: "update", label: t("Update"), primary: true, icon: UPDATE_ICON, run: () => startStoreUpdate(update) });
+  }
+  if (listed && !uninstalling) actions.push({ id: "homepage", label: t("Official site"), icon: OPEN_ICON,
+    run: () => void api.openUrl(listed.homepage).catch((error) => toast(errorText(error), "warn")) });
+  if (game?.installed && catalogUpdate && !uninstalling && !running.some((r) => r.id === game.id)) {
+    actions.unshift({ id: "update", label: t(catalogUpdate === "running" ? "Updating…" : "Update"), primary: true, busy: catalogUpdate === "running", icon: UPDATE_ICON,
+      run: () => { if (catalogUpdate !== "running") void updateCatalogGame(openCatalogId(game)!); } });
   }
   const homeAction = Math.max(0, actions.findIndex((action) => action.id === "play"));
   // The focus follows the action, not its place: when the game starts or stops, the list changes («Close
@@ -1100,9 +1114,9 @@ export function Details() {
         ) : (
           ((isCatalog(game) && offAccount) || (!isStoreItem(game) && !storeGame.asking && storeGame.offAccount)) && !install && <p className="details-note">{t("This game isn't on your Microsoft account. Without an active Game Pass or a purchase it won't start after downloading.")}</p>
         )}
-        {info?.description && (
+        {(info?.description || listed?.summary) && (
           <motion.div className="details-desc" {...enter(0.28)}>
-            <ScrollingDescription className="details-description-viewport" key={game.id} text={info.description} />
+            <ScrollingDescription className="details-description-viewport" key={game.id} text={info?.description || listed!.summary} />
           </motion.div>
         )}
         {!!(info?.developers?.length || info?.publishers?.length || info?.releaseDate) && (
@@ -1110,6 +1124,13 @@ export function Details() {
             {info?.developers?.[0] && <span>{info.developers[0]}</span>}
             {info?.publishers?.[0] && info.publishers[0] !== info?.developers?.[0] && <span>{info.publishers[0]}</span>}
             {info?.releaseDate && <span>{info.releaseDate}</span>}
+          </motion.div>
+        )}
+        {listed && (
+          <motion.div className="details-tags" {...enter(0.32)}>
+            <span>{listed.licence}</span>
+            <span>{listed.origin}</span>
+            <span>{listed.release.version}</span>
           </motion.div>
         )}
         {!!info?.features?.length && (

@@ -90,8 +90,10 @@ import { weatherConditionName } from "./weatherLocations";
 import { Details } from "./views/Details";
 import { GamePass, XboxStore } from "./views/GamePass";
 import { CustomStores } from "./views/CustomStores";
+import { OpenCatalog } from "./views/OpenCatalog";
 import { startCustomStores } from "./customStores";
 import { startTransfers } from "./transfers";
+import { startOpenCatalog } from "./openCatalog";
 import { Apps } from "./views/Apps";
 import { Home } from "./views/Home";
 import { Library } from "./views/Library";
@@ -140,6 +142,7 @@ const MOUNT_AHEAD: boolean = false;
 function useWarmTabs(ready: boolean) {
   useEffect(startCustomStores, []);
   useEffect(startTransfers, []);
+  useEffect(startOpenCatalog, []);
   const [warm, setWarm] = useState(NOTHING_WARM);
   const prepared = useRef(new Set<string>());
   useEffect(() => {
@@ -177,6 +180,7 @@ const LibraryTab = memo(Library);
 const SteamTab = memo(Steam);
 const GamePassTab = memo(GamePass);
 const CustomStoresTab = memo(CustomStores);
+const OpenCatalogTab = memo(OpenCatalog);
 const XboxStoreTab = memo(XboxStore);
 const SettingsTab = memo(Settings);
 const Page = memo(Details);
@@ -1615,7 +1619,7 @@ export function App() {
       <div className="aster-scene" data-dashboard-preview={sceneFrame !== null || undefined} inert={pageSuspended}
         aria-hidden={pageSuspended || undefined} style={{ transform: sceneTransform, opacity: sceneFrame?.visible === false ? 0 : undefined }}>
       <Background mode={bgMode} ambient={ambient} hideArtwork={!ambient && bgMode === "dim" &&
-        (view === "library" || view === "emulation" || view === "gamepass" || view === "steam" || view === "xboxstore" || view === "romstores" || !!custom)} />
+        (view === "library" || view === "emulation" || view === "gamepass" || view === "steam" || view === "xboxstore" || view === "romstores" || view === "opencatalog" || !!custom)} />
       <TopBar weather={weather} navigationAvailable={navigationAvailable && !shellGuide} controlCenterShortcut={controlCenterShortcut}
         navigationOpen={navigationAvailable && navigationOpen} navigationClosing={navigationClosing} selection={selectedSection.current} openNavigation={openNavigation}
         closeNavigation={closeNavigation} selectSection={selectSection} navigationExit={navigationExit} />
@@ -1643,6 +1647,9 @@ export function App() {
       </RetainedTab>
       <RetainedTab selected={view === "romstores"}>
         <CustomStoresTab active={viewActive && view === "romstores"} />
+      </RetainedTab>
+      <RetainedTab selected={view === "opencatalog"}>
+        <OpenCatalogTab active={viewActive && view === "opencatalog"} />
       </RetainedTab>
       <RetainedTab selected={view === "settings"} warm={warm.has("settings")}>
         <SettingsTab active={viewActive && view === "settings"} />

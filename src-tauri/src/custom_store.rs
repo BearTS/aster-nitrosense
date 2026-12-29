@@ -35,7 +35,7 @@ const MAX_ITEMS: usize = 20_000;
 const MAX_STORES: usize = 24;
 /// Names looked up in Aster's own console catalog when the store gives no cover.
 const MAX_LOOKUPS: usize = 300;
-const UNPACKED_LIMIT: u64 = 128 * 1024 * 1024 * 1024;
+pub(crate) const UNPACKED_LIMIT: u64 = 128 * 1024 * 1024 * 1024;
 
 const NOT_A_CATALOG: &str = "This address does not lead to a game catalog";
 const UNREACHABLE: &str = "Couldn't reach the store";
@@ -44,10 +44,10 @@ const NO_DOWNLOAD: &str = "This store has no direct download for this game";
 const WEB_PAGE: &str = "The download link opens a web page, not a file";
 const INTERRUPTED: &str = "The download was interrupted";
 const NOT_A_GAME: &str = "The downloaded file is not a game this emulator can open";
-const DAMAGED: &str = "The downloaded file is incomplete or damaged";
-const NO_SPACE: &str = "Not enough free space for this game";
+pub(crate) const DAMAGED: &str = "The downloaded file is incomplete or damaged";
+pub(crate) const NO_SPACE: &str = "Not enough free space for this game";
 const NO_EMULATOR: &str = "Set up an emulator and choose its ROM folder first.";
-const DISK: &str = "Could not write to the ROM folder";
+pub(crate) const DISK: &str = "Could not write to the ROM folder";
 
 /// Held while the list of stores or the installed list is read and written back.
 static FILES: Mutex<()> = Mutex::new(());
@@ -85,11 +85,11 @@ struct Item {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
-struct Download {
-    url: String,
-    mirror: bool,
-    sha256: Option<String>,
-    size: Option<u64>,
+pub(crate) struct Download {
+    pub url: String,
+    pub mirror: bool,
+    pub sha256: Option<String>,
+    pub size: Option<u64>,
 }
 
 #[derive(Serialize)]
@@ -108,7 +108,7 @@ pub struct StoreCatalog {
     error: Option<String>,
 }
 
-fn now() -> u64 {
+pub(crate) fn now() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs()
 }
 
@@ -122,7 +122,7 @@ fn installed_file(state: &AppState) -> PathBuf { folder(state).join("installed.j
 fn catalog_file(state: &AppState, id: &str) -> PathBuf { folder(state).join(format!("catalog-{id}.json")) }
 
 /// `None` when the file is not there; an unreadable file is an error, so it is never replaced by an empty one.
-fn read_json<T: serde::de::DeserializeOwned>(file: &Path) -> Result<Option<T>, String> {
+pub(crate) fn read_json<T: serde::de::DeserializeOwned>(file: &Path) -> Result<Option<T>, String> {
     match fs::read(file) {
         Ok(bytes) => serde_json::from_slice(&bytes).map(Some).map_err(|_| "Could not read your stores".into()),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
@@ -130,7 +130,7 @@ fn read_json<T: serde::de::DeserializeOwned>(file: &Path) -> Result<Option<T>, S
     }
 }
 
-fn write_json<T: Serialize>(file: &Path, value: &T) -> Result<(), String> {
+pub(crate) fn write_json<T: Serialize>(file: &Path, value: &T) -> Result<(), String> {
     let failed = |_| "Could not save changes".to_owned();
     if let Some(parent) = file.parent() { fs::create_dir_all(parent).map_err(failed)?; }
     crate::store::write_whole(file, &serde_json::to_vec(value).map_err(|error| error.to_string())?).map_err(failed)
@@ -156,7 +156,7 @@ pub(crate) fn allowed(url: &Url) -> bool {
     }
 }
 
-fn client() -> Result<reqwest::Client, String> {
+pub(crate) fn client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::custom(|redirect| {
             if redirect.previous().len() >= 10 || !allowed(redirect.url()) { redirect.error("Unexpected redirect") } else { redirect.follow() }
@@ -308,7 +308,7 @@ fn read_item(entry: &Value, base: &Url) -> Option<Item> {
     })
 }
 
-async fn body(mut response: reqwest::Response, limit: u64) -> Result<Vec<u8>, String> {
+pub(crate) async fn body(mut response: reqwest::Response, limit: u64) -> Result<Vec<u8>, String> {
     if response.content_length().is_some_and(|length| length > limit) { return Err(NOT_A_CATALOG.into()); }
     let mut bytes = Vec::new();
     while let Some(chunk) = response.chunk().await.map_err(|_| UNREACHABLE)? {
@@ -653,7 +653,7 @@ pub(crate) fn file_name(response: &reqwest::Response) -> String {
 
 /// Downloads `download` into `part` and returns the file's name; `None` when the player stopped it. A dropped
 /// line goes on from where it was, when the server says the file is still the same one.
-async fn fetch(download: &Download, part: &Path, cancelled: &AtomicBool, progress: &(dyn Fn(u64, u64) + Sync)) -> Result<Option<String>, String> {
+pub(crate) async fn fetch(download: &Download, part: &Path, cancelled: &AtomicBool, progress: &(dyn Fn(u64, u64) + Sync)) -> Result<Option<String>, String> {
     use reqwest::header::{ACCEPT_ENCODING, CONTENT_RANGE, CONTENT_TYPE, ETAG, IF_RANGE, LAST_MODIFIED, RANGE};
     use tokio::io::AsyncWriteExt;
     let address = Url::parse(&download.url).ok().filter(allowed).ok_or(NO_DOWNLOAD)?;
@@ -742,14 +742,14 @@ async fn fetch(download: &Download, part: &Path, cancelled: &AtomicBool, progres
 }
 
 #[derive(Debug, PartialEq)]
-enum Content { Game(String), Archive(&'static str), Damaged, Other }
+pub(crate) enum Content { Game(String), Archive(&'static str), Damaged, Other }
 
 fn extension(name: &str) -> String {
     Path::new(name).extension().and_then(|ext| ext.to_str()).unwrap_or_default().to_ascii_lowercase()
 }
 
 /// What a file is by its own bytes; its name only tells apart containers that begin alike.
-fn content(path: &Path, name: &str) -> io::Result<Content> {
+pub(crate) fn content(path: &Path, name: &str) -> io::Result<Content> {
     let mut file = fs::File::open(path)?;
     let length = file.metadata()?.len();
     let mut head = vec![0; length.min(0x200) as usize];
@@ -850,7 +850,7 @@ fn unpack_game(part: &Path, name: &str, output: &Path, formats: &[String], targe
 struct Found { path: PathBuf, name: String, format: String }
 
 /// A title as a file name: what Windows does not take is left out.
-fn safe_file_name(title: &str) -> String {
+pub(crate) fn safe_file_name(title: &str) -> String {
     let name: String = title.chars().map(|c| match c {
         ':' => '-',
         '<' | '>' | '"' | '/' | '\\' | '|' | '?' | '*' => ' ',

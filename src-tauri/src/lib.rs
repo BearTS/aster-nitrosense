@@ -207,6 +207,7 @@ mod custom_store;
 mod transfers;
 mod unpack;
 mod managed_games;
+mod open_catalog;
 mod emulation_review_artwork;
 mod art_shrink;
 mod art_cleanup;
@@ -1057,6 +1058,11 @@ async fn gamepass_catalog(state: State<'_, AppState>, language: String) -> Resul
 fn install_game(app: AppHandle, state: State<'_, AppState>, id: String, chosen: Option<Vec<String>>, options: Option<store_game_operations::InstallChoice>) -> Result<(), String> {
     if id.starts_with(custom_store::ID_PREFIX) { return custom_store::start(&app, &id); }
     if id.starts_with(managed_games::ID_PREFIX) { return managed_games::start(&app, &id, options); }
+    if id.starts_with(open_catalog::ID_PREFIX) {
+        let choice = options.unwrap_or_default();
+        if let Some(program) = choice.program { return open_catalog::choose_program(&app, &id, &program); }
+        return open_catalog::start(&app, &id, choice.location);
+    }
     if id.starts_with(steam_install::ID_PREFIX) {
         let player = steam_access::verified_player(&state)?;
         let game = find_game(&state, &id).filter(|game| game.source == "steam").ok_or("Steam game unavailable")?;
@@ -1194,6 +1200,9 @@ fn start_managed_update(app: AppHandle, state: State<'_, AppState>, game_id: Str
 /// The install dialog's choices for a game Aster installs itself: folder, language, size.
 #[tauri::command]
 async fn store_install_options(app: AppHandle, state: State<'_, AppState>, id: String, language: Option<String>) -> Result<store_game_operations::InstallOptions, String> {
+    if id.starts_with(open_catalog::ID_PREFIX) {
+        return tauri::async_runtime::spawn_blocking(move || open_catalog::options(&app, &id)).await.map_err(|e| e.to_string())?;
+    }
     let game = find_game(&state, &id).filter(|g| !g.installed && (g.source == "steam" || store_game_operations::installable(&state, g)))
         .ok_or("Game not found — refresh the library")?;
     store_game_operations::options(&app, &game, language.as_deref().unwrap_or("en")).await
@@ -1202,6 +1211,7 @@ async fn store_install_options(app: AppHandle, state: State<'_, AppState>, id: S
 /// The folder of a download that finished without its program, for the picker on the game's page.
 #[tauri::command(async)]
 fn install_program_folder(app: AppHandle, id: String) -> Option<String> {
+    if id.starts_with(open_catalog::ID_PREFIX) { return open_catalog::waiting_folder(&app, &id); }
     store_game_operations::pending_folder(&app, &id).or_else(|| managed_games::pending_folder(&app, &id))
 }
 
@@ -1245,6 +1255,7 @@ async fn cancel_install(app: AppHandle, state: State<'_, AppState>, id: String) 
     if id.starts_with(managed_games::ID_PREFIX) {
         return tauri::async_runtime::spawn_blocking(move || managed_games::cancel(&app, &id)).await.map_err(|e| e.to_string());
     }
+    if id.starts_with(open_catalog::ID_PREFIX) { return open_catalog::cancel(&app, &id); }
     if id.starts_with(steam_install::ID_PREFIX) {
         steam_access::verify(&state)?;
         let result = steam_install::cancel(&app, &id).await;
@@ -1275,7 +1286,10 @@ async fn installs(app: AppHandle) -> Result<Vec<install::ProgressEvent>, String>
     // Recovering interrupted installs walks the partial download directories.
     // Read the active list last so paused entries cannot mask a new transfer.
     tauri::async_runtime::spawn_blocking(move || {
-        let interrupted = store_game_operations::interrupted(&app).into_iter().chain(managed_games::interrupted(&app));
+        let mut interrupted = store_game_operations::interrupted(&app);
+        interrupted.extend(managed_games::interrupted(&app));
+        interrupted.extend(open_catalog::waiting(&app));
+        let interrupted = interrupted.into_iter();
         let mut list = install::active_events();
         for p in interrupted {
             if !list.iter().any(|event| event.progress.id == p.id) { list.push(p.into()); }
@@ -1297,6 +1311,7 @@ async fn uninstall_game(app: AppHandle, state: State<'_, AppState>, id: String) 
         tauri::async_runtime::spawn_blocking(move || optiscaler::leave(&app, &id)).await.map_err(|e| e.to_string())?;
     }
     if managed_games::is_managed(&id) { return managed_games::uninstall(&app, &id).await.map(|()| false); }
+    if open_catalog::manages(&state, &id) { return open_catalog::uninstall(app.clone(), id).await.map(|()| false); }
     if store_game_operations::managed(&app, &game) { return store_game_operations::uninstall(&app, &game).await.map(|()| false); }
     tauri::async_runtime::spawn_blocking(move || uninstall::start(&app, &game)).await.map_err(|e| e.to_string())?
 }
@@ -4101,6 +4116,9 @@ pub fn run() {
             managed_games::managed_install_options,
             managed_games::managed_program_choices,
             managed_games::managed_install_titles,
+            open_catalog::open_catalog_status,
+            open_catalog::open_catalog,
+            open_catalog::open_catalog_item,
             music_exclusive::music_local_started,
             music_exclusive::music_preview_gain,
             guide::guide_native_ready,

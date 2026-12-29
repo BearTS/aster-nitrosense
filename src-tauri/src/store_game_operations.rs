@@ -408,6 +408,15 @@ pub(crate) struct InstallOptions {
     partial_bytes: Option<u64>,
 }
 
+impl InstallOptions {
+    /// A game with nothing to choose but its folder.
+    pub(crate) fn folder_only(root: PathBuf, size: u64) -> Self {
+        let free_bytes = root.ancestors().find(|path| path.is_dir()).and_then(|path| disk_space::available(path, None));
+        Self { steam_libraries: vec![], location: root.to_string_lossy().into_owned(), free_bytes, languages: vec![], language: None,
+            language_locked: false, size_by_language: Default::default(), downloads_language: false, size_bytes: Some(size), partial_bytes: None }
+    }
+}
+
 /// Languages Epic's games read from the `-epiclocale` launch parameter.
 pub(crate) const EPIC_LANGUAGES: [&str; 16] = ["ar", "de", "en", "es-ES", "es-MX", "fr", "it", "ja", "ko", "pl", "pt-BR", "ru", "th", "tr", "zh-Hans", "zh-Hant"];
 

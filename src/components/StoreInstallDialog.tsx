@@ -6,7 +6,8 @@ import { api } from "../api";
 import { errorText, locale, t } from "../i18n";
 import { Layer, useInput } from "../input";
 import { ease, screenEntryDuration } from "../motion";
-import { saveSettings, toast, useStore } from "../store";
+import { useCatalogItem } from "../openCatalog";
+import { isOpenCatalogItem, saveSettings, toast, useStore } from "../store";
 import type { Game, StoreInstallChoice, StoreInstallOptions, XboxInstallVolume } from "../types";
 import { size } from "../util";
 import { AsterIcon } from "./AsterIcon";
@@ -34,6 +35,7 @@ export function StoreInstallDialog({ game, onClose, onInstall }: { game: Game; o
   const gogPortrait = useGogCover(game, { enabled: present });
   const reduced = useReducedMotion();
   const xbox = game.source === "xbox";
+  const listed = useCatalogItem(game);
   const [options, setOptions] = useState<StoreInstallOptions>();
   const [location, setLocation] = useState("");
   const [free, setFree] = useState<number | null | undefined>();
@@ -117,7 +119,7 @@ export function StoreInstallDialog({ game, onClose, onInstall }: { game: Game; o
       onInstall({ location, language: language ?? undefined }, origin);
     });
   };
-  const store = game.source === "steam" ? "Steam" : game.source === "epic" ? "Epic Games" : game.source === "gog" ? "GOG" : "Amazon Games";
+  const store = game.source === "steam" ? "Steam" : game.source === "epic" ? "Epic Games" : game.source === "gog" ? "GOG" : isOpenCatalogItem(game) ? t("Open catalog") : "Amazon Games";
   const rows: PanelRow[] = [];
   if (volume) {
     rows.push({
@@ -191,6 +193,7 @@ export function StoreInstallDialog({ game, onClose, onInstall }: { game: Game; o
             <div>
               <h2 className="keyflow-title" id={titleId}>{title}</h2>
               <p className="keyflow-intro" id={gameId}>{game.name}</p>
+              {listed && <p className="keyflow-intro">{listed.release.version} · {listed.licence} · {listed.origin}</p>}
             </div>
           </header>
           {short && <p className="keyflow-error" role="alert">
