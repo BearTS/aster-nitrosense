@@ -27,6 +27,7 @@ import type { Game } from "../types";
 import { consoleAspect, useEmulationCoverAspects } from "../emulationCovers";
 import { useHeroGameInfo } from "../gameInfo";
 import { mergeGameMetadata } from "../components/GameMetadataEditor";
+import { usePlaytime } from "../components/Playtime";
 import { markHomeHandoff, releaseDepartingHero } from "../heroHandoff";
 import { warmLibraryCovers } from "./Library";
 import { useLayoutChanges } from "../layoutChanges";
@@ -75,6 +76,7 @@ function Hero({ game, running, zone, btn, armed, onPress }: { game: Game; runnin
   // What the game's page shows in its header shows here too: asked for once the game stays a moment.
   const metadata = useStore((s) => s.settings?.aster?.gameMetadata?.[game.id]);
   const info = mergeGameMetadata(useHeroGameInfo(game) ?? null, metadata);
+  const mainStory = usePlaytime(isGame(game) ? game.name : undefined, info?.releaseDate).find((row) => row.category === 0);
   const reduced = useReducedMotion();
   const eyebrow = useRef<HTMLDivElement>(null);
   const stats = useRef<HTMLDivElement>(null);
@@ -103,6 +105,7 @@ function Hero({ game, running, zone, btn, armed, onPress }: { game: Game; runnin
             {game.achievements && <AchievementsStat a={game.achievements} />}
             {info?.metacritic != null ? <Stat value={String(info.metacritic)} label={t("Critic score")} /> : null}
             {info?.userScore != null ? <Stat value={String(info.userScore)} label={t("User score")} /> : null}
+            {mainStory && <Stat value={mainStory.duration} label={mainStory.label} />}
           </>
         )}
       </motion.div>

@@ -41,7 +41,7 @@ import { ease, spring, useScreenEntry } from "../motion";
 import { SteamFamily, SteamFriends } from "../components/SteamFamily";
 import { useSteamInstallCancel } from "../components/SteamInstallCancel";
 import { gamePassPartner } from "../gamePassPartners";
-import { askCancel, askStoreAccount, pauseSteamTransfer, resumeSteamTransfer, checkAccess, isPassTitle, closeGameDetails, closeRunning, gameById, installEdition, isCatalog, isStoreItem, launchFromDetails, openGameMenu, removeCustomGameFromAster, sourceLabel, startInstall, steamAchievementSession, toast, uninstall, useStore } from "../store";
+import { askCancel, askStoreAccount, pauseSteamTransfer, resumeSteamTransfer, checkAccess, isPassTitle, closeGameDetails, closeRunning, gameById, installEdition, isCatalog, isGame, isStoreItem, launchFromDetails, openGameMenu, removeCustomGameFromAster, sourceLabel, startInstall, steamAchievementSession, toast, uninstall, useStore } from "../store";
 import { watchTrailer } from "../trailer";
 import { claimTrailerAudio } from "../gameThemePreviewAudio";
 import { gameTrailers, preferredTrailer, trailerIdentity } from "../trailerPreference";
@@ -484,7 +484,8 @@ export function Details() {
       for (const event of events) window.removeEventListener(event, showViewerControls, true);
     };
   }, [viewer, showViewerControls]);
-  const playtime = usePlaytime(game?.name, info?.releaseDate);
+  const [infoAsked, setInfoAsked] = useState<string | null>(null);
+  const playtime = usePlaytime(game && isGame(game) ? game.name : undefined, info?.releaseDate, infoAsked === detailsId);
   const [playtimeHovered, setPlaytimeHovered] = useState(false);
   const [showPlaytime, setPlaytimeOpen] = useState(false);
   const playtimeOpen = showPlaytime && playtime.length > 0;
@@ -560,9 +561,11 @@ export function Details() {
     setPickingEdition(false);
     setPickingDlc(false);
     if (!detailsId) return;
-    void fetchGameInfo(detailsId, 30_000).catch(() => {});
+    let live = true;
+    void fetchGameInfo(detailsId, 30_000).catch(() => {}).then(() => { if (live) setInfoAsked(detailsId); });
     const opened = gameById(detailsId);
     if (opened && isCatalog(opened) && !opened.tags?.includes("external")) checkAccess(opened);
+    return () => { live = false; };
   }, [detailsId, game?.catalogEditionId, associationRevision]);
 
   const allowPublicCatalog = game?.source === "epic";
@@ -664,7 +667,7 @@ export function Details() {
     actions.splice(at, 0, { id: "options", label: t("Game options"), icon: <path d="M5 7h14M5 12h14M5 17h14" />, run: () => openGameMenu(game) });
     if (playtime.length) actions.splice(at, 0, {
       id: "hltb", icon: howLongToBeatIcon, run: () => setPlaytimeOpen(true),
-      label: ["HowLongToBeat", ...playtime.map(row => row.label + " " + row.duration)].join(", "),
+      label: ["HowLongToBeat", ...playtime.map(row => row.label === "HowLongToBeat" ? row.duration : row.label + " " + row.duration)].join(", "),
     });
     const editions = actions.findIndex((action) => action.id === "editions");
     const options = actions.findIndex((action) => action.id === "options");

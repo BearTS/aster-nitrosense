@@ -27,6 +27,8 @@ pub(crate) struct Playtime {
 #[derive(Default)]
 struct Catalog {
     rows: Vec<Playtime>,
+    /// Which rows are games of their own, and not expansions or mods.
+    games: Vec<bool>,
     exact: HashMap<String, Vec<u32>>,
     loose: HashMap<String, Vec<u32>>,
     /// Titles by what comes before their subtitle: «Crash Bandicoot 4» for «Crash Bandicoot 4: It's About Time».
@@ -37,11 +39,18 @@ struct Catalog {
 const OWNERS: [&str; 12] = ["disney's ", "disney ", "sid meier's ", "tom clancy's ", "vin diesel's ", "tim burton's ",
     "american mcgee's ", "clive barker's ", "marvel's ", "john woo presents ", "james bond ", "marvel "];
 /// What a shop adds after the title of the same game.
-const EDITIONS: [&str; 24] = ["goty edition", "game of the year edition", "the definitive edition", "definitive edition",
+const EDITIONS: [&str; 41] = ["goty edition", "game of the year edition", "the definitive edition", "definitive edition",
     "complete edition", "legacy edition", "windows edition", "special edition", "anniversary edition", "gold edition",
     "deluxe edition", "ultimate edition", "ultimate evil edition", "director's cut", "uncaged edition",
     "championship edition", "enhanced", "legacy", "remastered", "demo", "free to play", "the videogame",
-    "the video game", "version"];
+    "the video game", "version", "digital standard edition", "standard edition", "standard", "premium edition",
+    "maximum edition", "enhanced edition", "extended edition", "remastered edition", "40th anniversary edition",
+    "ea play edition", "year 1 edition", "year 2 edition", "starter pack", "planetary pack", "the final cut", "final cut",
+    "standalone"];
+/// Where a shop says the game runs, or that it is not finished: the game is the same.
+const PLATFORMS: [&str; 7] = ["for windows + launcher", "for windows 10", "for windows 11", "for windows", "for pc", "windows", "pc"];
+const BRACKETS: [&str; 10] = ["pc", "windows", "windows 10", "windows 11", "windows 10/11", "game preview", "early access",
+    "add-on", "xbox one", "xbox series x|s"];
 
 /// Accents, «&», articles, apostrophes and Roman numerals do not tell two titles apart.
 fn loose(name: &str) -> String {
@@ -73,22 +82,43 @@ fn without_owner(name: &str) -> Option<&str> {
         .map(|_| &name[owner.len()..]))
 }
 
-/// The title without the edition, and without a year in brackets.
-fn without_edition(name: &str) -> String {
-    let marks = name.replace(['™', '®', '©'], "").replace('’', "'");
-    let mut title = marks.trim();
-    if let Some((start, end)) = title.rsplit_once('(') {
-        if end.strip_suffix(')').is_some_and(|year| year.len() == 4 && year.bytes().all(|b| b.is_ascii_digit())) {
-            title = start.trim_end();
+/// A title with one thing less of what a shop adds after it.
+struct Shorter { title: String, year: Option<u16>, edition: bool }
+
+fn year_of(text: &str) -> Option<u16> {
+    (text.len() == 4 && text.bytes().all(|b| b.is_ascii_digit())).then(|| text.parse().ok()).flatten()
+        .filter(|year| (1950..2100).contains(year))
+}
+
+/// «Forza Horizon 5 Standard Edition», «Dishonored (PC)», «Dead Space - 2008»: takes the last addition away.
+fn shorter(title: &str) -> Option<Shorter> {
+    let less = |start: &str, year, edition| {
+        let start = start.trim_end_matches([' ', ':', '-', '–', '—', '(']);
+        (!start.is_empty()).then(|| Shorter { title: start.to_owned(), year, edition })
+    };
+    if let Some((start, inside)) = title.strip_suffix(')').and_then(|rest| rest.rsplit_once('(')) {
+        let inside = inside.trim().to_lowercase();
+        let year = year_of(inside.strip_suffix(" edition").unwrap_or(&inside));
+        if year.is_some() || BRACKETS.contains(&inside.as_str()) { return less(start, year, false); }
+    }
+    for mark in [" - ", " – ", " — "] {
+        if let Some((start, year)) = title.rsplit_once(mark).and_then(|(start, end)| Some((start, year_of(end)?))) {
+            return less(start, Some(year), false);
         }
     }
-    while let Some(shorter) = EDITIONS.iter().find_map(|edition| {
-        let end = title.len().checked_sub(edition.len())?;
-        let start = title.get(..end).filter(|_| title.get(end..).is_some_and(|last| last.eq_ignore_ascii_case(edition)))?;
-        let cut = start.trim_end_matches([' ', ':', '-', '–', '—', '(']);
-        (cut.len() < start.len() && !cut.is_empty()).then_some(cut)
-    }) { title = shorter; }
-    title.to_owned()
+    let ending = |list: &[&str]| list.iter().find_map(|last| {
+        let end = title.len().checked_sub(last.len())?;
+        let start = title.get(..end).filter(|_| title.get(end..).is_some_and(|text| text.eq_ignore_ascii_case(last)))?;
+        start.ends_with([' ', ':', '-', '–', '—', '(']).then_some(start)
+    });
+    if let Some(start) = ending(&PLATFORMS) { return less(start, None, false); }
+    if let Some(start) = ending(&EDITIONS) { return less(start, None, true); }
+    // Any other edition with its own name, when the title says where it begins: «Hollow Knight: Voidheart Edition».
+    let (at, last) = [": ", " - ", " – ", " — "].iter().filter_map(|mark| title.rfind(mark).map(|at| (at, &title[at + mark.len()..]))).max_by_key(|(at, _)| *at)?;
+    let last = last.to_lowercase();
+    // «ARK: Ultimate Survivor Edition»: a name as short as «ARK» is also how other games are written.
+    if loose(&title[..at]).len() < 4 { return None; }
+    if last.ends_with(" edition") || last.ends_with(" bundle") { less(&title[..at], None, true) } else { None }
 }
 
 /// Where the subtitles of a title begin.
@@ -107,6 +137,7 @@ impl Catalog {
     fn insert(&mut self, name: &str, game: bool, times: Playtime) {
         let row = self.rows.len() as u32;
         self.rows.push(times);
+        self.games.push(game);
         self.exact.entry(key(name)).or_default().push(row);
         // Mods and expansions are found only by their own name.
         if !game { return; }
@@ -173,7 +204,8 @@ fn parse(text: &str) -> Option<Catalog> {
         if estimates.iter().all(Option::is_none) {
             continue;
         }
-        catalog.insert(fields[1], matches!(fields[2], "game" | "compil"), Playtime {
+        let game = matches!(fields[2], "game" | "compil" | "multi" | "sports" | "endless");
+        catalog.insert(fields[1], game, Playtime {
             year: fields[9].parse().ok(),
             estimates,
         });
@@ -186,8 +218,23 @@ fn parse(text: &str) -> Option<Catalog> {
 /// only when no other game could be meant.
 fn lookup(catalog: &Catalog, title: &str, year: Option<u16>) -> Option<Playtime> {
     if let Some(same) = catalog.exact.get(&key(title)) { return catalog.one(Some(same), year); }
+    // What the shop adds goes one piece at a time: an edition with times of its own is found before the plain game.
+    let mut base = title.replace(['™', '®', '©'], "").replace('’', "'").trim().to_owned();
+    let (mut year, mut edition) = (year, false);
+    loop {
+        if let Some(same) = catalog.exact.get(&key(&base)) {
+            // An edition holds the whole game: the times of an expansion with its name are not its own.
+            let rows: Vec<u32> = same.iter().copied().filter(|&row| !edition || catalog.games[row as usize]).collect();
+            if !rows.is_empty() { return catalog.one(Some(&rows), year); }
+        }
+        if let Some(list) = catalog.loose.get(&loose(&base)) { return catalog.one(Some(list), year); }
+        let Some(next) = shorter(&base) else { break };
+        // A year in the title is the game's own; the shop's can be the one of a later sale.
+        year = next.year.or(year);
+        edition |= next.edition;
+        base = next.title;
+    }
     let near = |found: Playtime| year.zip(found.year).is_some_and(|(a, b)| a.abs_diff(b) <= 1);
-    let base = without_edition(title);
     let mut names = vec![title, base.as_str()];
     names.extend(title.split(" / ").next().filter(|first| first.len() < title.len()));
     names.extend(without_owner(&base));
@@ -205,6 +252,8 @@ fn lookup(catalog: &Catalog, title: &str, year: Option<u16>) -> Option<Playtime>
     }
     for (head, tail) in cuts(&base) {
         // «JSRF: Jet Set Radio Future»: initials, then the title.
+        // «Hellblade II: Senua's Saga» and «Senua's Saga: Hellblade II».
+        if let Some(found) = catalog.one(catalog.loose.get(&loose(&format!("{tail} {head}"))), year) { return Some(found); }
         let initials = head.len() <= 5 && head.chars().all(|ch| ch.is_ascii_uppercase());
         for (name, sure) in [(head, false), (tail, initials)] {
             let found = catalog.one(catalog.loose.get(&loose(name)), year);
@@ -298,12 +347,13 @@ async fn load() -> Result<Catalog, ()> {
 }
 
 #[tauri::command]
-pub(crate) async fn game_playtime(title: String, year: Option<u16>) -> Option<Playtime> {
+pub(crate) async fn game_playtime(title: String, year: Option<u16>) -> Result<Option<Playtime>, ()> {
     static CATALOG: OnceCell<Catalog> = OnceCell::const_new();
     if title.trim().is_empty() || title.len() > 512 {
-        return None;
+        return Ok(None);
     }
-    lookup(CATALOG.get_or_try_init(load).await.ok()?, &title, year)
+    // Without the data nothing is known: that is not the same as a game without times.
+    Ok(lookup(CATALOG.get_or_try_init(load).await?, &title, year))
 }
 
 #[cfg(test)]
@@ -352,5 +402,39 @@ mod tests {
         assert_eq!(year("Gears of War: E-Day", Some(2026)), None);
         assert_eq!(year("Brave", None), None);
         assert_eq!(year("Brave", Some(2012)), Some(2012));
+    }
+
+    #[test]
+    fn what_a_shop_adds_to_a_title_does_not_hide_its_times() {
+        let mut catalog = Catalog::default();
+        for (name, game, year) in [
+            ("Dishonored", true, 2012), ("Forza Horizon 5", true, 2021), ("Dead Space", true, 2008), ("Dead Space", true, 2023),
+            ("Call of Duty: Modern Warfare 2", true, 2009), ("Call of Duty: Modern Warfare II", true, 2022),
+            ("Shadowrun: Hong Kong", true, 2015), ("Shadowrun: Hong Kong - Extended Edition", true, 2016),
+            ("Hollow Knight", true, 2017), ("Schedule I", true, 2025), ("Senua's Saga: Hellblade II", true, 2024),
+            ("Prey: Mooncrash", false, 2018), ("Diablo III: Reaper of Souls", false, 2014), ("Cooking Simulator", true, 2019),
+            ("Microsoft Flight Simulator", true, 2020), ("Overcooked", true, 2016),
+            ("AR-K", true, 2014), ("Star Wars: Battlefront", true, 2004), ("Star Wars: Battlefront", true, 2015),
+        ] { catalog.insert(name, game, Playtime { year: Some(year), estimates: [None; 6] }); }
+        let year = |title: &str, year: Option<u16>| lookup(&catalog, title, year).and_then(|found| found.year);
+        assert_eq!(year("Dishonored® Definitive Edition (PC)", Some(2015)), Some(2012));
+        assert_eq!(year("Forza Horizon 5 Standard Edition", None), Some(2021));
+        assert_eq!(year("Dead Space - 2008", Some(2021)), Some(2008));
+        assert_eq!(year("Dead Space", None), None);
+        assert_eq!(year("Call of Duty®: Modern Warfare® II - Standard Edition (Windows)", None), Some(2022));
+        assert_eq!(year("Shadowrun: Hong Kong - Extended Edition PC", None), Some(2016));
+        assert_eq!(year("Hollow Knight: Voidheart Edition", Some(2018)), Some(2017));
+        assert_eq!(year("Schedule I (Game Preview)", None), Some(2025));
+        assert_eq!(year("Hellblade II: Senua's Saga", None), Some(2024));
+        assert_eq!(year("Prey®: Mooncrash (Add-On)", None), Some(2018));
+        assert_eq!(year("Diablo® III: Reaper of Souls™ – Ultimate Evil Edition PC", None), None);
+        assert_eq!(year("Cooking Simulator Windows", None), Some(2019));
+        assert_eq!(year("Microsoft Flight Simulator (2020) Standard 40th Anniversary Edition", Some(2021)), Some(2020));
+        assert_eq!(year("ARK: Ultimate Survivor Edition", None), None);
+        assert_eq!(year("STAR WARS™ Battlefront™ Ultimate Edition", Some(2016)), Some(2015));
+        assert_eq!(year("STAR WARS™ Battlefront™ Ultimate Edition", None), None);
+        // The end of a word is not an addition, and a title is never emptied.
+        assert_eq!(year("OvercookedPC", None), None);
+        assert_eq!(year("Standard Edition (PC)", None), None);
     }
 }
