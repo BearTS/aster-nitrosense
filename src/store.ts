@@ -354,6 +354,13 @@ export const isCatalog = (game: Game) => game.id.startsWith("gamepass:");
 export const isStoreItem = (game: Game) => !!game.tags?.includes("store");
 /** A game of a store the player added by its address (customStores.ts). */
 export const isCustomStoreItem = (game: Game) => game.id.startsWith("romstore:");
+/** A game of the open catalog (openCatalog.ts). */
+export const isOpenCatalogItem = (game: Game) => game.id.startsWith("opencat:");
+/** Something Aster can download that is not a library game yet. */
+export const isDownloadItem = (game: Game) => isCustomStoreItem(game) || isOpenCatalogItem(game);
+/** The open catalog's entry a library game was installed from, or the entry's own id. */
+export const openCatalogId = (game: Game) => isOpenCatalogItem(game) ? game.id
+  : Object.entries(get().storeCopies).find(([id, copy]) => copy === game.id && id.startsWith("opencat:"))?.[0];
 /** Sets up what a custom store's download needs. Given by customStores.ts, which imports this module. */
 let prepareStoreInstall: ((game: Game) => Promise<void>) | undefined;
 export const prepareStoreInstallWith = (prepare: (game: Game) => Promise<void>) => { prepareStoreInstall = prepare; };
@@ -361,7 +368,7 @@ export const prepareStoreInstallWith = (prepare: (game: Game) => Promise<void>) 
 /** The same game on Game Pass or in the library, which can install or play, for a store entry. */
 export function ownCopy(game: Game): Game {
   const { games, catalog, storeCopies } = get();
-  if (isCustomStoreItem(game)) return games.find((g) => g.id === storeCopies[game.id]) ?? game;
+  if (isDownloadItem(game)) return games.find((g) => g.id === storeCopies[game.id]) ?? game;
   if (game.source === "steam") return games.find((g) => g.id === game.id) ?? game;
   const pass = catalog.find((c) => c.id === game.id.replace("msstore:", "gamepass:"));
   if (pass) return gamePassGames(games, [pass])[0];
@@ -550,7 +557,7 @@ export async function searchStores(query: string): Promise<Game[]> {
   keepStoreGames(games);
   const words = query.trim().toLowerCase();
   const custom = Object.values(get().storeGames)
-    .filter((game) => isCustomStoreItem(game) && game.name.toLowerCase().includes(words)).slice(0, 12).map(ownCopy);
+    .filter((game) => isDownloadItem(game) && game.name.toLowerCase().includes(words)).slice(0, 12).map(ownCopy);
   return [...custom, ...games];
 }
 
@@ -1376,8 +1383,8 @@ export async function setHidden(game: Game, value: boolean) {
 }
 
 export function openGameMenu(game: Game, fromHome = false) {
-  // A custom store's game has nothing to manage before it is installed.
-  if (isCustomStoreItem(game)) return openGameDetails(game);
+  // A game to download has nothing to manage before it is installed.
+  if (isDownloadItem(game)) return openGameDetails(game);
   if (isGame(game)) set({ gameMenu: game, gameMenuFromHome: fromHome });
 }
 

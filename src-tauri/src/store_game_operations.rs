@@ -307,7 +307,7 @@ fn install_roots(app: &AppHandle) -> Vec<PathBuf> {
 }
 /// The folder the install dialog suggests: the last one used, else the last one chosen before
 /// Aster kept it in Settings, else Aster's own.
-fn default_root(app: &AppHandle) -> PathBuf {
+pub(crate) fn default_root(app: &AppHandle) -> PathBuf {
     last_folder(app).or_else(|| chosen_roots(app).into_iter().find(|p| p.is_dir()))
         .unwrap_or_else(|| crate::paths::get().game_roots()[0].clone())
 }
@@ -351,7 +351,7 @@ fn can_create_default(path: &Path) -> bool {
 
 /// A folder picked in the install dialog: an existing, ordinary folder given by its full path,
 /// or Aster's own default Games folder before the first install creates it.
-fn checked_root(raw: &str) -> Result<PathBuf, String> {
+pub(crate) fn checked_root(raw: &str) -> Result<PathBuf, String> {
     checked_root_with_default(raw, &crate::paths::get().game_roots()[0])
 }
 
@@ -406,6 +406,15 @@ pub(crate) struct InstallOptions {
     size_bytes: Option<u64>,
     /// Bytes an interrupted download of this game already has in `location`: they count as room.
     partial_bytes: Option<u64>,
+}
+
+impl InstallOptions {
+    /// A game with nothing to choose but its folder.
+    pub(crate) fn folder_only(root: PathBuf, size: u64) -> Self {
+        let free_bytes = root.ancestors().find(|path| path.is_dir()).and_then(|path| disk_space::available(path, None));
+        Self { steam_libraries: vec![], location: root.to_string_lossy().into_owned(), free_bytes, languages: vec![], language: None,
+            language_locked: false, size_by_language: Default::default(), downloads_language: false, size_bytes: Some(size), partial_bytes: None }
+    }
 }
 
 /// Languages Epic's games read from the `-epiclocale` launch parameter.
