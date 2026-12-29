@@ -1976,6 +1976,54 @@ pub async fn emulator_import(app: AppHandle, root: String, profile: Profile, pat
     Ok(crate::snapshot(&app.state::<AppState>()))
 }
 
+/// A name from a store's catalog without the tags dumps carry (title ids, regions, versions).
+pub(crate) fn store_title(raw: &str) -> String { rom_discovery::clean_title(raw).0 }
+
+/// The emulator and the folder a game from a custom store goes to.
+#[derive(Clone)]
+pub(crate) struct StoreTarget { profile: Profile, folder: PathBuf, platform: String }
+
+impl StoreTarget {
+    pub(crate) fn folder(&self) -> &Path { &self.folder }
+    pub(crate) fn platform(&self) -> &str { &self.platform }
+    pub(crate) fn reads(&self, format: &str) -> bool { !format.is_empty() && self.profile.reads_format(format) }
+}
+
+/// The first emulator set up for `platform` whose ROM folder is there.
+pub(crate) fn store_target(settings: &Settings, platform: &str) -> Option<StoreTarget> {
+    let console = crate::emulation_catalog::console_by_id(platform)?;
+    let mut bindings: Vec<_> = emulation_refresh_bindings(settings).into_iter().filter(|binding| match binding.platform.as_deref() {
+        Some(configured) => configured == platform,
+        None => console.default_emulator == binding.profile.preset || console.legacy_preset == Some(binding.profile.preset.as_str()),
+    }).collect();
+    // A profile that names its console comes before one that only could play it.
+    bindings.sort_by_key(|binding| binding.platform.is_none());
+    let binding = bindings.into_iter().next()?;
+    let folder = PathBuf::from(display_path(&Path::new(&binding.folder).canonicalize().ok()?));
+    Some(StoreTarget { profile: binding.profile, folder, platform: platform.to_owned() })
+}
+
+/// Adds a downloaded game to the library as any other ROM, then gives it the store's name and cover where
+/// the player has chosen none. Returns its library id.
+pub(crate) async fn store_import(app: &AppHandle, target: &StoreTarget, path: &Path, title: &str, cover: Option<&str>) -> Result<String, String> {
+    let path = display_path(&path.canonicalize().map_err(|error| error.to_string())?);
+    import_roms(app, display_path(&target.folder), target.profile.clone(), vec![path.clone()], true, None).await?;
+    let state = app.state::<AppState>();
+    let mut user = state.user.lock().unwrap();
+    let key = emulation_path_key(&path);
+    let (id, name) = user.custom.iter().find(|game| game.rom_path.as_deref().is_some_and(|rom| emulation_path_key(rom) == key))
+        .map(|game| (format!("custom:{}", game.id), game.name.clone())).ok_or("Game not found")?;
+    let previous = user.meta.get(&id).cloned();
+    let meta = user.meta.entry(id.clone()).or_default();
+    if meta.display_name.is_none() && name != title { meta.display_name = Some(title.to_owned()); }
+    if let Some(cover) = cover.filter(|_| meta.art.cover.is_empty()) { meta.art.cover.push(cover.to_owned()); }
+    if let Err(error) = state.save_user_checked(&user) {
+        match previous { Some(previous) => { user.meta.insert(id, previous); } None => { user.meta.remove(&id); } }
+        return Err(error);
+    }
+    Ok(id)
+}
+
 async fn import_roms(app: &AppHandle, root: String, profile: Profile, paths: Vec<String>, direct: bool,
     refresh: Option<RefreshImport<'_>>,
 ) -> Result<(usize, bool), String> {

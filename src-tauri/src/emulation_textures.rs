@@ -735,7 +735,7 @@ struct Progress<'a> {
 }
 
 #[cfg(windows)]
-fn free_space(folder: &Path) -> Option<u64> {
+pub(crate) fn free_space(folder: &Path) -> Option<u64> {
     use std::os::windows::ffi::OsStrExt;
     let wide: Vec<u16> = folder.as_os_str().encode_wide().chain(Some(0)).collect();
     let mut free = 0u64;
@@ -745,7 +745,7 @@ fn free_space(folder: &Path) -> Option<u64> {
     (ok != 0).then_some(free)
 }
 #[cfg(not(windows))]
-fn free_space(_: &Path) -> Option<u64> { None }
+pub(crate) fn free_space(_: &Path) -> Option<u64> { None }
 
 async fn cancellation(cancelled: &AtomicBool) {
     while !cancelled.load(Ordering::Acquire) { tokio::time::sleep(Duration::from_millis(150)).await; }

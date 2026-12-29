@@ -101,7 +101,7 @@ fn safe_relative(path: &Path) -> bool {
     path.components().all(|part| matches!(part, std::path::Component::Normal(_))) && path.file_name().is_some()
 }
 
-fn unpack_zip(archive: &Path, output: &Path, budget: &mut u64) -> Result<(), String> {
+pub(crate) fn unpack_zip(archive: &Path, output: &Path, budget: &mut u64) -> Result<(), String> {
     let mut zip = zip::ZipArchive::new(fs::File::open(archive).map_err(|error| error.to_string())?).map_err(|error| error.to_string())?;
     for index in 0..zip.len() {
         let mut entry = zip.by_index(index).map_err(|error| error.to_string())?;
@@ -139,7 +139,7 @@ pub(crate) fn unpack_7z(archive: &Path, output: &Path, budget: &mut u64) -> Resu
 /// RAR and the rest: the `tar` that ships with Windows (libarchive) reads them, without a window. It refuses
 /// absolute paths and `..` on its own.
 #[cfg(windows)]
-fn unpack_with_windows(archive: &Path, output: &Path) -> Result<(), String> {
+pub(crate) fn unpack_with_windows(archive: &Path, output: &Path) -> Result<(), String> {
     use std::os::windows::process::CommandExt;
     let system = std::env::var_os("SystemRoot").map(PathBuf::from).ok_or("Windows folder not found")?;
     let tar = system.join("System32").join("tar.exe");
@@ -152,7 +152,7 @@ fn unpack_with_windows(archive: &Path, output: &Path) -> Result<(), String> {
 }
 
 #[cfg(not(windows))]
-fn unpack_with_windows(_archive: &Path, _output: &Path) -> Result<(), String> { Err("unsupported".into()) }
+pub(crate) fn unpack_with_windows(_archive: &Path, _output: &Path) -> Result<(), String> { Err("unsupported".into()) }
 
 fn unpack(archive: &Path, output: &Path, budget: &mut u64) -> Result<(), String> {
     let size = fs::metadata(archive).map_err(|error| error.to_string())?.len();

@@ -1,0 +1,40 @@
+import type { Catalog } from "../i18n";
+
+const entries = [
+  ["Custom stores", "Store personalizzati", "Boutiques personnalisées", "Eigene Stores", "Tiendas personalizadas", "Свои магазины"],
+  ["Add a store", "Aggiungi uno store", "Ajouter une boutique", "Store hinzufügen", "Añadir una tienda", "Добавить магазин"],
+  ["Store address", "Indirizzo dello store", "Adresse de la boutique", "Adresse des Stores", "Dirección de la tienda", "Адрес магазина"],
+  ["The https address of a catalog.json, or the page or GitHub repository that has it", "L'indirizzo https di un catalog.json, oppure la pagina o il repository GitHub che lo contiene", "L’adresse https d’un catalog.json, ou la page ou le dépôt GitHub qui le contient", "Die https-Adresse einer catalog.json oder die Seite bzw. das GitHub-Repository, das sie enthält", "La dirección https de un catalog.json, o la página o el repositorio de GitHub que lo contiene", "https-адрес файла catalog.json либо страница или репозиторий GitHub, где он находится"],
+  ["Reading the store…", "Lettura dello store…", "Lecture de la boutique…", "Store wird gelesen…", "Leyendo la tienda…", "Чтение магазина…"],
+  ["{name} is now in your tabs", "{name} è ora tra le tue schede", "{name} est maintenant dans vos onglets", "{name} ist jetzt in deinen Tabs", "{name} ya está en tus pestañas", "{name} теперь среди ваших вкладок"],
+  ["{name}: {n} games", "{name}: {n} giochi", "{name} : {n} jeux", "{name}: {n} Spiele", "{name}: {n} juegos", "{name}: игр — {n}"],
+  ["Open the store", "Apri lo store", "Ouvrir la boutique", "Store öffnen", "Abrir la tienda", "Открыть магазин"],
+  ["Reload the catalog", "Ricarica il catalogo", "Recharger le catalogue", "Katalog neu laden", "Recargar el catálogo", "Обновить каталог"],
+  ["Reload", "Ricarica", "Recharger", "Neu laden", "Recargar", "Обновить"],
+  ["Remove this store", "Rimuovi questo store", "Supprimer cette boutique", "Diesen Store entfernen", "Quitar esta tienda", "Удалить этот магазин"],
+  ["The games you installed from it stay in your library.", "I giochi che hai installato da qui restano nella libreria.", "Les jeux que vous en avez installés restent dans votre bibliothèque.", "Die daraus installierten Spiele bleiben in deiner Bibliothek.", "Los juegos que instalaste desde ella siguen en tu biblioteca.", "Установленные из него игры останутся в библиотеке."],
+  ["Add a store of your own by the address of its catalog.json. Its games download, install and appear in your library.", "Aggiungi un tuo store con l'indirizzo del suo catalog.json. I suoi giochi si scaricano, si installano e compaiono nella libreria.", "Ajoutez votre propre boutique avec l’adresse de son catalog.json. Ses jeux se téléchargent, s’installent et apparaissent dans votre bibliothèque.", "Füge einen eigenen Store über die Adresse seiner catalog.json hinzu. Seine Spiele werden geladen, installiert und erscheinen in deiner Bibliothek.", "Añade tu propia tienda con la dirección de su catalog.json. Sus juegos se descargan, se instalan y aparecen en tu biblioteca.", "Добавьте свой магазин по адресу его catalog.json. Его игры скачиваются, устанавливаются и появляются в библиотеке."],
+  ["Reload or remove this store.", "Ricarica o rimuovi questo store.", "Rechargez ou supprimez cette boutique.", "Diesen Store neu laden oder entfernen.", "Recarga o quita esta tienda.", "Обновите или удалите этот магазин."],
+  ["No direct download", "Nessun download diretto", "Aucun téléchargement direct", "Kein direkter Download", "Sin descarga directa", "Нет прямой загрузки"],
+  ["This store has no direct download for this game", "Questo store non ha un download diretto per questo gioco", "Cette boutique n’a pas de téléchargement direct pour ce jeu", "Dieser Store hat keinen direkten Download für dieses Spiel", "Esta tienda no tiene una descarga directa de este juego", "В этом магазине нет прямой загрузки этой игры"],
+  ["Eden needs the keys and firmware of your own console to start this game", "Per avviare questo gioco Eden ha bisogno delle chiavi e del firmware della tua console", "Pour lancer ce jeu, Eden a besoin des clés et du firmware de votre propre console", "Zum Starten dieses Spiels braucht Eden die Schlüssel und die Firmware deiner eigenen Konsole", "Para iniciar este juego, Eden necesita las claves y el firmware de tu propia consola", "Для запуска этой игры Eden нужны ключи и прошивка вашей собственной консоли"],
+  ["This address does not lead to a game catalog", "Questo indirizzo non porta a un catalogo di giochi", "Cette adresse ne mène pas à un catalogue de jeux", "Diese Adresse führt zu keinem Spielekatalog", "Esta dirección no lleva a un catálogo de juegos", "Этот адрес не ведёт к каталогу игр"],
+  ["Enter the https address of a catalog.json", "Inserisci l'indirizzo https di un catalog.json", "Saisissez l’adresse https d’un catalog.json", "Gib die https-Adresse einer catalog.json ein", "Introduce la dirección https de un catalog.json", "Введите https-адрес файла catalog.json"],
+  ["This store is already in Aster", "Questo store è già in Aster", "Cette boutique est déjà dans Aster", "Dieser Store ist bereits in Aster", "Esta tienda ya está en Aster", "Этот магазин уже есть в Aster"],
+  ["This store is no longer in Aster", "Questo store non è più in Aster", "Cette boutique n’est plus dans Aster", "Dieser Store ist nicht mehr in Aster", "Esta tienda ya no está en Aster", "Этого магазина больше нет в Aster"],
+  ["Remove a store before adding another", "Rimuovi uno store prima di aggiungerne un altro", "Supprimez une boutique avant d’en ajouter une autre", "Entferne einen Store, bevor du einen weiteren hinzufügst", "Quita una tienda antes de añadir otra", "Удалите магазин, прежде чем добавлять новый"],
+  ["Could not read your stores", "Impossibile leggere i tuoi store", "Impossible de lire vos boutiques", "Deine Stores konnten nicht gelesen werden", "No se pudieron leer tus tiendas", "Не удалось прочитать ваши магазины"],
+  ["The download link opens a web page, not a file", "Il link di download apre una pagina web, non un file", "Le lien de téléchargement ouvre une page web, pas un fichier", "Der Download-Link öffnet eine Webseite, keine Datei", "El enlace de descarga abre una página web, no un archivo", "Ссылка на загрузку открывает веб-страницу, а не файл"],
+  ["The download was interrupted", "Il download è stato interrotto", "Le téléchargement a été interrompu", "Der Download wurde unterbrochen", "La descarga se interrumpió", "Загрузка была прервана"],
+  ["The downloaded file is not a game this emulator can open", "Il file scaricato non è un gioco che questo emulatore può aprire", "Le fichier téléchargé n’est pas un jeu que cet émulateur peut ouvrir", "Die geladene Datei ist kein Spiel, das dieser Emulator öffnen kann", "El archivo descargado no es un juego que este emulador pueda abrir", "Скачанный файл — не игра, которую может открыть этот эмулятор"],
+  ["The downloaded file is incomplete or damaged", "Il file scaricato è incompleto o danneggiato", "Le fichier téléchargé est incomplet ou endommagé", "Die geladene Datei ist unvollständig oder beschädigt", "El archivo descargado está incompleto o dañado", "Скачанный файл неполный или повреждён"],
+  ["Not enough free space for this game", "Spazio libero insufficiente per questo gioco", "Espace libre insuffisant pour ce jeu", "Nicht genug freier Speicher für dieses Spiel", "No hay espacio libre suficiente para este juego", "Недостаточно свободного места для этой игры"],
+  ["Could not write to the ROM folder", "Impossibile scrivere nella cartella delle ROM", "Impossible d’écrire dans le dossier des ROM", "In den ROM-Ordner konnte nicht geschrieben werden", "No se pudo escribir en la carpeta de ROM", "Не удалось записать в папку ROM"],
+] as const;
+
+export const customStoreStrings: Record<string, Catalog> = Object.fromEntries(
+  ["it", "fr", "de", "es", "ru"].map((language, index) => [
+    language,
+    Object.fromEntries(entries.map(([source, ...translations]) => [source, translations[index]])),
+  ]),
+);
