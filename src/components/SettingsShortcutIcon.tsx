@@ -283,6 +283,12 @@ const settingsIcons: Record<string, string> = {
   "custom-store-open": "building-store",
   "custom-store-reload": "refresh",
   "custom-store-remove": "trash",
+  "companion": "device-mobile",
+  "companion-on": "device-mobile",
+  "companion-firewall": "shield",
+  "companion-address": "network",
+  "companion-pair": "device-mobile-plus",
+  "companion-phone-": "device-mobile-check",
   "sync-game-folders": "refresh",
   "game-folder-": "folders",
   "music-folder": "folder-up",
@@ -382,7 +388,7 @@ function iconName(id: string) {
   if (settingsIcons[id]) return settingsIcons[id];
   if (id.startsWith("notice-") && id.endsWith("-delivery")) return "bell";
   if (id.startsWith("opensense:")) return settingsIcons[id.split(":", 2).join(":") + ":"];
-  const prefix = ["music-folder-", "game-folder-", "custom-store-", "emulator-profile-", "emu-auto-", "amd:", "nvidia:", "network-wifi:", "network-cable:", "handheld:app:"].find((prefix) => id.startsWith(prefix));
+  const prefix = ["music-folder-", "game-folder-", "custom-store-", "companion-phone-", "emulator-profile-", "emu-auto-", "amd:", "nvidia:", "network-wifi:", "network-cable:", "handheld:app:"].find((prefix) => id.startsWith(prefix));
   return prefix && settingsIcons[prefix];
 }
 

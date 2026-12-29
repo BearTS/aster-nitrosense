@@ -52,6 +52,7 @@ import { useInGame } from "../inGame";
 import { LinkedGameFolders, useLinkedFolders } from "../components/LinkedGameFolders";
 import { AddCustomStore, CustomStoreSettings } from "../components/CustomStoreSettings";
 import { useCustomStores } from "../customStores";
+import { CompanionSettings } from "../components/CompanionSettings";
 import { SettingsGameFolderImport } from "../components/GameFolderImport";
 import { GamingStartupProcesses } from "../components/GamingStartupProcesses";
 import { InstalledGamesDialog } from "../components/InstalledGamesDialog";
@@ -153,7 +154,7 @@ interface WindowsSignIn {
   available: boolean; enabled: boolean; managed: boolean; otherUser: string | null; account: string; helloOnly: boolean; wakePassword: boolean; wakeChoice: boolean;
 }
 type Flow = "autoSignIn" | "optiscaler" | "freeSpace" | "windowsUpdate" | "asterUpdate" | "gamingStartupProcesses" | "steam" | "xbox" | ExternalStore | "stremio" | "add" | "tabs" | "cinemaSections" | "emulationGraphics" | "emulationLibrarySetup" | "emulationAddPlatform" | "emulationOffer" | "emulationLibraryRemove" | "emulationFolders" | "emulationFolderSearch" | "emulationTexturesDownload" | "emulationTextures" | "disableAudioControl"
-  | "addCustomStore" | "customStore" | "addGameFolder" | "linkedFolders" | "hiddenGames" | "installedGames" | "gameThemesStream" | "gameThemesDownload" | "gameSoundbitesDownload" | "texturesDownload" | "gameThemesDelete" | "gameSoundbitesDelete" | "ytdlpUpdate" | "gameThemesUnlink" | "coverVertical" | "coverSquare" | "missingLogos" | "missingBackgrounds" | "curtainBackgrounds" | "musicFolder" | "musicImport" | "manageMusicFolder" | "manageEmulator" | "removeMusic" | "credits" | "startupMode" | "interfaceTrack" | "cinemaFolder"
+  | "addCustomStore" | "customStore" | "companion" | "addGameFolder" | "linkedFolders" | "hiddenGames" | "installedGames" | "gameThemesStream" | "gameThemesDownload" | "gameSoundbitesDownload" | "texturesDownload" | "gameThemesDelete" | "gameSoundbitesDelete" | "ytdlpUpdate" | "gameThemesUnlink" | "coverVertical" | "coverSquare" | "missingLogos" | "missingBackgrounds" | "curtainBackgrounds" | "musicFolder" | "musicImport" | "manageMusicFolder" | "manageEmulator" | "removeMusic" | "credits" | "startupMode" | "interfaceTrack" | "cinemaFolder"
   | "weather" | "artworkSources" | "iidbKey" | "newsCountry" | "newsTopics" | "newsFeeds" | "refreshMusic" | "spotify" | "spotifyLibrary" | "spotifyPlayback" | "youtubeMusic" | "emulators" | "retroAchievements" | "rpcs3Trophies" | "discord" | "backup" | "diagnostics" | "speakers" | "speakerLevels" | "musicEqualizer" | "artistSearch" | "bluetooth" | "wifiJoin" | "network" | "padShortcuts" | typeof SYSTEM_POWER_ACTIONS[SystemPowerAction]["id"] | null;
 /** Pop-ups that fade in and out by themselves over Settings, without the page transition (139). */
 // Pop-ups in the top layer (<dialog> opened with showModal) fade on their own. The page transition snapshots the screen
@@ -1212,6 +1213,7 @@ export function Settings({ active }: { active: boolean }) {
       { kind: "button", id: "aster-update", label: t("Aster updates"), value: asterRelease ? t("Version {version}", { version: asterRelease.version }) : undefined,
         run: () => setFlow("asterUpdate") },
       ...(isTauri ? [{ kind: "button", id: "windows-update", label: t("Windows Update"), run: () => setFlow("windowsUpdate") } as Row] : []),
+      { kind: "button", id: "companion", label: t("Phone companion"), run: () => setFlow("companion") },
       { kind: "button", id: "setup", label: t("Run setup again"), run: openSetup },
       { kind: "button", id: "reset-guides", label: t("Show the guides again"),
         run: () => void patchAster({ completedGuides: [] }).then(() => toast(t("The guides will show again"), "good"))
@@ -1557,6 +1559,7 @@ export function Settings({ active }: { active: boolean }) {
       {flow === "linkedFolders" && <LinkedGameFolders folder={gameFolders.folders?.find((folder) => folder.id === gameFolderId)} replace={gameFolders.replace} onClose={closeFlow} />}
       {flow === "addCustomStore" && <AddCustomStore onClose={closeFlow} />}
       {flow === "customStore" && <CustomStoreSettings id={customStoreId} onClose={closeFlow} />}
+      {activeView === "settings" && flow === "companion" && <CompanionSettings onClose={closeFlow} />}
       {flow === "gamingStartupProcesses" && <GamingStartupProcesses onClose={closeFlow} />}
       {activeView === "settings" && flow === "windowsUpdate" && <WindowsUpdate onClose={closeFlow} />}
       {activeView === "settings" && flow === "asterUpdate" && <AsterUpdates onClose={closeFlow} />}

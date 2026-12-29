@@ -208,6 +208,7 @@ mod transfers;
 mod unpack;
 mod managed_games;
 mod open_catalog;
+mod companion;
 mod emulation_review_artwork;
 mod art_shrink;
 mod art_cleanup;
@@ -351,6 +352,11 @@ pub fn change_network() {
     network::change_from_command_line();
 }
 
+/// Started elevated by Aster itself: adds or removes the phone companion's firewall rule, then it ends.
+pub fn change_companion_firewall() {
+    companion::firewall_from_command_line();
+}
+
 /// Started elevated by Aster itself: one change to Windows' automatic sign-in, then it ends.
 pub fn change_windows_sign_in() {
     console_logon::run_from_command_line();
@@ -375,6 +381,7 @@ pub fn leave() {
         handheld::leave(folders.data());
     }
     nvidia_controls::dlss::leave_all(folders.data());
+    companion::leave();
     let _ = std::fs::write(report, left.iter().map(|path| format!("{}\n", path.display())).collect::<String>());
 }
 
@@ -1055,25 +1062,31 @@ async fn gamepass_catalog(state: State<'_, AppState>, language: String) -> Resul
 /// Installs a Game Pass game through Windows' Store installer; progress arrives as
 /// "install-progress" events.
 #[tauri::command]
-fn install_game(app: AppHandle, state: State<'_, AppState>, id: String, chosen: Option<Vec<String>>, options: Option<store_game_operations::InstallChoice>) -> Result<(), String> {
-    if id.starts_with(custom_store::ID_PREFIX) { return custom_store::start(&app, &id); }
-    if id.starts_with(managed_games::ID_PREFIX) { return managed_games::start(&app, &id, options); }
+fn install_game(app: AppHandle, id: String, chosen: Option<Vec<String>>, options: Option<store_game_operations::InstallChoice>) -> Result<(), String> {
+    begin_install(&app, id, chosen, options)
+}
+
+/// Starts an install for the window or for a paired phone (companion/): the same checks for both.
+pub(crate) fn begin_install(app: &AppHandle, id: String, chosen: Option<Vec<String>>, options: Option<store_game_operations::InstallChoice>) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    if id.starts_with(custom_store::ID_PREFIX) { return custom_store::start(app, &id); }
+    if id.starts_with(managed_games::ID_PREFIX) { return managed_games::start(app, &id, options); }
     if id.starts_with(open_catalog::ID_PREFIX) {
         let choice = options.unwrap_or_default();
-        if let Some(program) = choice.program { return open_catalog::choose_program(&app, &id, &program); }
-        return open_catalog::start(&app, &id, choice.location);
+        if let Some(program) = choice.program { return open_catalog::choose_program(app, &id, &program); }
+        return open_catalog::start(app, &id, choice.location);
     }
     if id.starts_with(steam_install::ID_PREFIX) {
         let player = steam_access::verified_player(&state)?;
         let game = find_game(&state, &id).filter(|game| game.source == "steam").ok_or("Steam game unavailable")?;
         if game.steam_license_revoked { return Err(steam_access::REVOKED.into()); }
         let already_installed = game.installed;
-        return steam_install::start(&app, &id, already_installed, options.and_then(|o| o.location), player);
+        return steam_install::start(app, &id, already_installed, options.and_then(|o| o.location), player);
     }
     if let Some(game) = find_game(&state, &id) {
         let way_out = external_installs::client_fallback(&game.source);
         let through_client = options.as_ref().is_some_and(|choice| choice.client) && (external_installs::supports(&game.source) || way_out);
-        if !game.installed && !through_client && store_game_operations::installable(&state, &game) { return store_game_operations::start(&app, &game, options.unwrap_or_default()); }
+        if !game.installed && !through_client && store_game_operations::installable(&state, &game) { return store_game_operations::start(app, &game, options.unwrap_or_default()); }
         // Andrea, 23 Dec: a Ubisoft game is installed by Aster. Ubisoft Connect is the way out when Aster
         // can't (this game has no download Aster knows how to take, or its own install failed) or when the
         // player picks it; never silently in place of a sign-in.
@@ -1085,7 +1098,7 @@ fn install_game(app: AppHandle, state: State<'_, AppState>, id: String, chosen: 
                 crate::log::info(&format!("install {}: Ubisoft Connect opens ({})", game.id,
                     if through_client { "asked for" } else { "Aster can't install this one itself" }));
             }
-            return external_installs::start(&app, game, true);
+            return external_installs::start(app, game, true);
         }
     }
     let product = store_product(&state, &id).ok_or("Only Store games install from Aster")?;
@@ -1101,7 +1114,7 @@ fn install_game(app: AppHandle, state: State<'_, AppState>, id: String, chosen: 
     let packages = if id.starts_with(gamepass::ID_PREFIX) && !explicit_packages {
         gamepass::packages(&state.cache.lock().unwrap().gamepass, &product).into_iter().chain(targets.iter().cloned()).collect()
     } else { targets.clone() };
-    install::start(&app, &id, &targets, &packages, options.as_ref().and_then(|choice| choice.xbox_volume_id.as_deref()))
+    install::start(app, &id, &targets, &packages, options.as_ref().and_then(|choice| choice.xbox_volume_id.as_deref()))
 }
 
 #[tauri::command]
@@ -4094,6 +4107,7 @@ pub fn run() {
             #[cfg(windows)]
             if !isolated_qa { panel_hold::start(app.handle()); }
             if !isolated_qa { guide::start(app.handle().clone()); }
+            companion::start(app.handle(), !isolated_qa);
             // A task left by an earlier version in a folder ordinary programs can write to goes at
             // the next start, when Windows lets this account remove it; it is never used meanwhile.
             #[cfg(windows)]
@@ -4104,6 +4118,11 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(named_commands(tauri::generate_handler![
+            companion::companion_status,
+            companion::companion_enable,
+            companion::companion_pair,
+            companion::companion_pair_end,
+            companion::companion_revoke,
             custom_store::custom_stores,
             custom_store::custom_store_add,
             custom_store::custom_store_remove,
@@ -4692,6 +4711,7 @@ pub fn run() {
                 // The overlay's thread is not waited for: its tracing session would stay in Windows.
                 #[cfg(windows)]
                 frame_meter::leave();
+                companion::stop(app);
                 store::finish_cache(app);
                 display_modes::revert();
                 game_power::stop(app);

@@ -51,6 +51,9 @@ Parts of Aster come from [Playhub](https://github.com/LoZazaMastro/Playhub) and 
 | [wasapi-rs](https://github.com/HEnquist/wasapi-rs) | Henrik Enquist | MIT |
 | [Symphonia](https://github.com/pdeljanov/Symphonia) | Philip Deljanov and contributors | MPL-2.0 |
 | [sevenz-rust2](https://github.com/hasenbanck/sevenz-rust) | sevenz-rust2 contributors | Apache-2.0 |
+| [axum](https://github.com/tokio-rs/axum) (the phone companion's server) | axum contributors | MIT |
+| [include_dir](https://github.com/Michael-F-Bryan/include_dir) | Michael Bryan | MIT |
+| [subtle](https://github.com/dalek-cryptography/subtle) | Isis Agora Lovecruft and Henry de Valence | BSD-3-Clause |
 | [chd](https://github.com/SnowflakePowered/chd-rs) 0.4.0 | Ronny Chan and contributors | BSD-3-Clause |
 | [tauri-plugin-libmpv](https://github.com/nini22P/tauri-plugin-libmpv) | nini22P | MPL-2.0 |
 | [three.js](https://threejs.org/) | three.js authors | MIT |

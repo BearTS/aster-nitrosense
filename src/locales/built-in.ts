@@ -5,6 +5,7 @@ import { batchStrings } from "./background-batches";
 import { controlCenterStrings } from "./control-center";
 import { controllerBatteryStrings } from "./controller-batteries";
 import { creditsStrings } from "./credits";
+import { companionStrings } from "./companion";
 import { customStoreStrings } from "./custom-stores";
 import { openCatalogStrings } from "./open-catalog";
 import { openSenseStrings } from "./opensense";
@@ -44,7 +45,7 @@ const tables = [deviceStrings, tonightStrings, steamDialogStrings, steamDownload
   activityPanelStrings, navigationStrings, windowsUpdateStrings, networkStrings, asterUpdateStrings, creditsStrings,
   libraryViewStrings, stremioSettingsStrings, settingsHelpStrings, batchStrings, desktopStrings, discordStrings,
   emulationSetupStrings, emulatorStrings, serviceStrings, setupExtrasStrings, controlCenterStrings,
-  gameCustomizationStrings, musicWelcomeStrings, nativeEmulatorStrings, nativeSettingHelp, customStoreStrings, transferStrings, openCatalogStrings, openSenseStrings,
+  gameCustomizationStrings, musicWelcomeStrings, nativeEmulatorStrings, nativeSettingHelp, customStoreStrings, transferStrings, openCatalogStrings, companionStrings, openSenseStrings,
   steamContentStrings,
   { de, es, fr, it, ru }] as Record<string, Catalog | undefined>[];
 

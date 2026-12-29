@@ -390,12 +390,12 @@ pub(crate) struct InstallOptions {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     steam_libraries: Vec<crate::steam_install::SteamLibrary>,
     /// The suggested game folder (Aster adds `<store>\<id>` inside it).
-    location: String,
+    pub location: String,
     /// Free space there, when Windows says.
     free_bytes: Option<u64>,
     /// Languages to choose from (codes like `it-IT`); none when the store has no choice to make.
     languages: Vec<String>,
-    language: Option<String>,
+    pub language: Option<String>,
     language_locked: bool,
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     size_by_language: std::collections::BTreeMap<String, u64>,

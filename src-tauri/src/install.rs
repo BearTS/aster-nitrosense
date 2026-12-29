@@ -62,6 +62,18 @@ pub(crate) struct ProgressEvent {
     content: Option<&'static str>,
 }
 
+impl ProgressEvent {
+    /// The row for a paired phone (companion/), without the error's words: those can name folders.
+    pub(crate) fn for_phone(&self) -> crate::companion::Transfer {
+        let row = &self.progress;
+        crate::companion::Transfer {
+            id: row.id.clone(), state: row.state.clone(), percent: row.percent, downloaded: row.downloaded, total: row.total,
+            error_code: row.error_code, update: self.update || self.content.is_some(), queue_position: self.queue_position, phase: self.phase,
+            steam_controls: self.steam_controls, steam_cancelable: self.steam_cancelable == Some(true),
+        }
+    }
+}
+
 impl From<Progress> for ProgressEvent {
     fn from(progress: Progress) -> Self {
         Self { progress, update: false, update_source: None, queue_position: None, steam_controls: false, steam_cancelable: None,
@@ -162,6 +174,7 @@ fn update_phase(app: &AppHandle, id: &str, applies: impl Fn(&ProgressEvent) -> b
     if let Some(event) = event {
         crate::log::info(&format!("[transfer] {id} phase={}", event.phase.unwrap_or("none")));
         let _ = app.emit("install-progress", &event);
+        crate::companion::progress(app, &event);
     }
 }
 
@@ -837,6 +850,7 @@ fn publish_progress(app: &AppHandle, p: Progress, source: Option<&'static str>, 
     };
     crate::diagnostics::transfers::observe(&event.progress, event.update, event.queue_position.unwrap_or_default());
     let _ = app.emit("install-progress", &event);
+    crate::companion::progress(app, &event);
 }
 
 fn record_progress(active: &mut Vec<ProgressEvent>, progress: Progress, source: Option<&'static str>, steam_cancelable: Option<bool>) -> ProgressEvent {
@@ -868,6 +882,7 @@ pub(crate) fn set_position(app: &AppHandle, id: &str, position: usize) {
     if let Some(event) = event {
         crate::diagnostics::transfers::observe(&event.progress, event.update, event.queue_position.unwrap_or_default());
         let _ = app.emit("install-progress", &event);
+        crate::companion::progress(app, &event);
     }
 }
 
