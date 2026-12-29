@@ -30,6 +30,7 @@ import { setupExtrasStrings } from "./setup-extras";
 import { steamDialogStrings } from "./steam-dialog";
 import { steamDownloadsStrings } from "./steam-downloads";
 import { stremioSettingsStrings } from "./stremio-settings";
+import { transferStrings } from "./transfers";
 import { tonightStrings } from "./tonight";
 import { windowsUpdateStrings } from "./windows-update";
 
@@ -41,7 +42,7 @@ const tables = [deviceStrings, tonightStrings, steamDialogStrings, steamDownload
   activityPanelStrings, navigationStrings, windowsUpdateStrings, networkStrings, asterUpdateStrings, creditsStrings,
   libraryViewStrings, stremioSettingsStrings, settingsHelpStrings, batchStrings, desktopStrings, discordStrings,
   emulationSetupStrings, emulatorStrings, serviceStrings, setupExtrasStrings, controlCenterStrings,
-  gameCustomizationStrings, musicWelcomeStrings, nativeEmulatorStrings, nativeSettingHelp, customStoreStrings, openSenseStrings,
+  gameCustomizationStrings, musicWelcomeStrings, nativeEmulatorStrings, nativeSettingHelp, customStoreStrings, transferStrings, openSenseStrings,
   { de, es, fr, it, ru }] as Record<string, Catalog | undefined>[];
 
 /** One of the five languages written in this folder, all its tables in one. Only the build and the tests read it

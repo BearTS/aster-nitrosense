@@ -354,6 +354,8 @@ export const isCatalog = (game: Game) => game.id.startsWith("gamepass:");
 export const isStoreItem = (game: Game) => !!game.tags?.includes("store");
 /** A game of a store the player added by its address (customStores.ts). */
 export const isCustomStoreItem = (game: Game) => game.id.startsWith("romstore:");
+/** A game Aster downloads and unpacks itself (transfers.ts). */
+export const isOpenCatalogItem = (game: Game) => game.id.startsWith("opencat:");
 /** Sets up what a custom store's download needs. Given by customStores.ts, which imports this module. */
 let prepareStoreInstall: ((game: Game) => Promise<void>) | undefined;
 export const prepareStoreInstallWith = (prepare: (game: Game) => Promise<void>) => { prepareStoreInstall = prepare; };
@@ -361,7 +363,7 @@ export const prepareStoreInstallWith = (prepare: (game: Game) => Promise<void>) 
 /** The same game on Game Pass or in the library, which can install or play, for a store entry. */
 export function ownCopy(game: Game): Game {
   const { games, catalog, storeCopies } = get();
-  if (isCustomStoreItem(game)) return games.find((g) => g.id === storeCopies[game.id]) ?? game;
+  if (isCustomStoreItem(game) || isOpenCatalogItem(game)) return games.find((g) => g.id === storeCopies[game.id]) ?? game;
   if (game.source === "steam") return games.find((g) => g.id === game.id) ?? game;
   const pass = catalog.find((c) => c.id === game.id.replace("msstore:", "gamepass:"));
   if (pass) return gamePassGames(games, [pass])[0];

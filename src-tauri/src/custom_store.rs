@@ -141,7 +141,7 @@ fn saved_stores(state: &AppState) -> Result<Vec<SavedStore>, String> {
 }
 
 /// Plain http is for a catalog in the player's own network or on this PC; everything else must be https.
-fn allowed(url: &Url) -> bool {
+pub(crate) fn allowed(url: &Url) -> bool {
     match url.scheme() {
         "https" => url.host_str().is_some(),
         "http" => url.host_str().is_some_and(|host| {
@@ -640,7 +640,7 @@ async fn install(app: &AppHandle, id: &str, item: &Item, cancelled: &Arc<AtomicB
 }
 
 /// The name the server gives the file, or the address's own.
-fn file_name(response: &reqwest::Response) -> String {
+pub(crate) fn file_name(response: &reqwest::Response) -> String {
     let header = response.headers().get(reqwest::header::CONTENT_DISPOSITION).and_then(|value| value.to_str().ok()).unwrap_or_default();
     let decode = |text: &str| percent_encoding::percent_decode_str(text).decode_utf8_lossy().into_owned();
     let extended = header.split(';').map(str::trim).find_map(|part| part.strip_prefix("filename*="))

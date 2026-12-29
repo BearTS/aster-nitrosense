@@ -7,6 +7,7 @@ import { errorText, t } from "./i18n";
 import { openAsterSettings } from "./settingsRoute";
 import { cancelInstall, gameById, pauseSteamTransfer, resumeSteamTransfer, toast, useStore } from "./store";
 import { canStopLauncherWait, launcherInstallStatus, openInstallClient, stopLauncherWaitPrompt } from "./storeInstall";
+import { moveTransfer, nextTransfer, pauseTransfer, resumeTransfer } from "./transfers";
 import { downloadComplete, fileInUseLabel, installBarPercent, installLabel } from "./util";
 import { soonest, useCountdown } from "./countdown";
 
@@ -19,6 +20,8 @@ const installPhases: Partial<Record<string, ActivityState>> = {
 export function useActivityRows(): ActivityRow[] {
   const installs = useStore((state) => state.installs);
   const running = useStore((state) => state.running);
+  // The names of unfinished downloads can arrive after their rows.
+  useStore((state) => state.storeGames);
   const scanning = useStore((state) => state.scanning);
   const cinema = useCinemaDownloadActivity((state) => state.jobs);
   const { order, jobs } = useBatchQueue();
@@ -39,6 +42,8 @@ export function useActivityRows(): ActivityRow[] {
     const canStopWaiting = game && canStopLauncherWait(game, install);
     const openClient = () => openInstallClient(install.id).catch((error) => toast(errorText(error), "warn"));
     const openGame = () => useStore.setState({ detailsId: install.id, overlay: null });
+    const own = install.id.startsWith("opencat:");
+    const next = own ? nextTransfer(installs, install.id) : undefined;
     const waitingForUpdate = source !== "steam" && (install.update || source === "xbox" && game?.installed) && install.state === "pending";
     // A requeued Steam download can retain a partial counter. Keep its
     // progress visible without inferring why it stopped or losing its position.
@@ -63,10 +68,12 @@ export function useActivityRows(): ActivityRow[] {
       progress: (state === "queued" && !interrupted) || (state === "processing" && !applying) ? undefined : activityProgress(install.downloaded, install.total, "bytes")
         ?? (install.percent > 0 ? activityProgress(install.percent, 100, "percent") : undefined),
       open: game || source === "steam" ? openGame : openClient,
-      resume: source === "steam" && install.steamControls && install.state === "paused" ? () => resumeSteamTransfer(install.id) : undefined,
+      resume: source === "steam" && install.steamControls && install.state === "paused" ? () => resumeSteamTransfer(install.id)
+        : own && install.state === "paused" ? () => void resumeTransfer(install.id) : undefined,
+      first: next ? () => void moveTransfer(install.id, next) : undefined,
       action: source === "steam" ? (install.steamControls && state === "running"
         ? { kind: "pause", run: () => pauseSteamTransfer(install.id) } : undefined)
-        : state === "stopping" ? undefined : canStopWaiting ? {
+        : state === "stopping" ? undefined : own && (state === "running" || install.queuePosition) ? { kind: "pause", run: () => pauseTransfer(install.id) } : canStopWaiting ? {
         kind: "cancel", run: () => cancelInstall(game), confirmation: stopLauncherWaitPrompt(game.source),
       } : handlesCancel ? { kind: "cancel", run: () => cancelInstall(game) }
         : ["gog", "itch", "battlenet", "ea", "ubisoft"].includes(source) ? { kind: "open-client", run: openClient } : undefined,

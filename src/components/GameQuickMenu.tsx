@@ -433,7 +433,7 @@ function GameMenuPages({ game, onClose }: { game: Game; onClose: () => void }) {
     return () => { active = false; };
   }, [page, appMenu, current]);
   const moveCandidate = !!libraryGame && !appMenu && current.installed && !current.site && !isEmulatedGame
-    && (current.managedInstall === true || current.source === "steam" || current.source === "epic" || current.source === "gog");
+    && (current.managedInstall === true && current.source !== "custom" || current.source === "steam" || current.source === "epic" || current.source === "gog");
   useEffect(() => {
     if (!moveCandidate) return;
     let active = true;

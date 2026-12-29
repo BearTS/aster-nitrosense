@@ -23,7 +23,7 @@ const source = [
   between(util, "export const SOURCE_NAME", "const durationUnit"),
   between(util, "export function installLabel", "export function hash"),
   between(read("./storeInstall.ts"), "export const externalInstall", "export function launcherInstallStatus"),
-  ...["isStoreItem", "isCatalog", "isGame", "isCustomStoreItem"].map(name => store.split("\n").find(line => line.startsWith("export const " + name + " ="))),
+  ...["isStoreItem", "isCatalog", "isGame", "isCustomStoreItem", "isOpenCatalogItem"].map(name => store.split("\n").find(line => line.startsWith("export const " + name + " ="))),
   between(store, "export async function launchFromDetails", "export function isRunning"),
   between(store, "export async function startInstall(", "const storeUpdateQueue"),
   between(store, "export async function startSteamUpdates", "async function runNextStoreUpdate"),

@@ -463,10 +463,12 @@ export function Activities({ active, center }: {
     }
     if (action === "x" && !repeat && canCancel) { setConfirmation(selectedActivity.id); return; }
     if (action === "y" && !repeat && steamCancel.ask) { steamCancel.ask(); return; }
+    if (action === "y" && !repeat && selectedActivity?.first) { selectedActivity.first(); return; }
     return "silent";
   }, inputPriority, opened && active);
   const hints: Hint[] = [["b", "Back"], ["r3", "Close"]];
   if (steamCancel.ask) hints.unshift(["y", "Cancel download"]);
+  else if (selectedActivity?.first) hints.unshift(["y", "Download next"]);
   if (canCancel) hints.unshift(["x", "Cancel activity"]);
   else if (selectedActivity?.action?.kind === "pause") hints.unshift(["x", "Pause"]);
   if (selectedActivity?.resume) hints.unshift(["a", "Resume"]);

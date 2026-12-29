@@ -36,19 +36,7 @@ impl Drop for Reader {
     fn drop(&mut self) { unsafe { (self.1)(self.0); } }
 }
 
-pub(super) fn inside(name: &str) -> Option<PathBuf> {
-    let mut result = PathBuf::new();
-    for part in name.trim_end_matches(['/', '\\']).split(['/', '\\']) {
-        if part.is_empty() || part.ends_with(['.', ' ']) || part.encode_utf16().count() > 255
-            || part.chars().any(|c| c.is_control() || r#":<>"|?*"#.contains(c)) { return None; }
-        let stem = part.split('.').next()?.trim_end().to_ascii_uppercase();
-        if matches!(stem.as_str(), "CON" | "NUL" | "AUX" | "PRN" | "CONIN$" | "CONOUT$")
-            || stem.strip_prefix("COM").or_else(|| stem.strip_prefix("LPT"))
-                .is_some_and(|n| n.chars().count() == 1 && "0123456789¹²³".contains(n)) { return None; }
-        result.push(part);
-    }
-    (!result.as_os_str().is_empty()).then_some(result)
-}
+pub(super) use crate::unpack::inside;
 
 // Walk from the fresh staging directory. Never create through a junction or open an
 // existing file, even if a member is repeated under a differently cased name.
@@ -246,14 +234,5 @@ mod tests {
     fn the_bundled_seven_zip_matches_its_pins() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("resources").join("7-Zip");
         for (name, hash) in BUNDLED { assert_eq!(sha256(&dir.join(name)).as_deref(), Some(hash), "{name}"); }
-    }
-
-    #[test]
-    fn unicode_members_stay_inside_staging_and_exclude_devices_and_streams() {
-        assert!(inside("SLUS-20743/replacements/image — копия.dds").is_some());
-        for path in ["", "/", "../mal", "safe/../mal", "safe\\..\\mal", r"C:\evil", r"\\server\share",
-            "x:alt", "foo/NUL.png", "LPT¹.txt", "a./data", "dir /x", "COM1", "C:relative", "x//file"] {
-            assert!(inside(path).is_none(), "{path}");
-        }
     }
 }

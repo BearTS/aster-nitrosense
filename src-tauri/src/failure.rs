@@ -171,6 +171,15 @@ codes! {
     // A plain Steam notice answered by Aster while Steam showed its launch notices (steam_dialog_frame.rs).
     SteamNoticeAnswered => "steam.notice_answered",
 
+    // One file or torrent downloaded by Aster itself (transfers/).
+    TransferNetwork => "transfer.network",
+    TransferNoSpace => "transfer.no_space",
+    TransferWebPage => "transfer.web_page",
+    // The server offered another file twice while it was being downloaded.
+    TransferChanged => "transfer.changed",
+    TransferChecksum => "transfer.checksum",
+    TransferWriteFailed => "transfer.write_failed",
+
     EmulatorBusy => "emulator.busy",
     EmulatorDownloadInterrupted => "emulator.download_interrupted",
     EmulatorUpdateFailed => "emulator.update_failed",
