@@ -45,6 +45,7 @@ import { EmulationTexturesDownload } from "../components/EmulationTexturesDownlo
 import { previewScreensaver } from "../screensaverPreview";
 import { EMULATION_AUDIO_LABELS, EMULATION_AUDIO_LAYOUTS } from "../components/EmulationAudio";
 import { EmulationTextureManager } from "../components/EmulationTextureManager";
+import { AsterLoader } from "../components/AsterLoader";
 import { OptiScalerManager } from "../components/OptiScalerManager";
 import { useOptiScaler } from "../optiScaler";
 import { useInGame } from "../inGame";
@@ -334,7 +335,7 @@ export function Settings({ active }: { active: boolean }) {
   const [choiceFocus, setChoiceFocus] = useState("");
   const [flow, updateFlow] = useState<Flow>(null);
   // Read again when its list of games closes.
-  const opti = useOptiScaler(active && category === "video" && flow !== "optiscaler", true);
+  const opti = useOptiScaler(active && category === "video" && flow !== "optiscaler");
   const inGame = useInGame(active && category === "video");
   const controllerDriverRows = useControllerDriverRows();
   const asterRelease = useAsterUpdate((state) => state.phase === "available" || state.phase === "installed" ? state.release : null);
@@ -1100,7 +1101,10 @@ export function Settings({ active }: { active: boolean }) {
       ...(opti.overview ? [{ kind: "group", label: "OptiScaler" } as const,
         { kind: "toggle", id: "optiscaler-auto", label: t("Turn on OptiScaler automatically"),
           detail: opti.overview.downloading ? t("Setting up OptiScaler. The first time it is downloaded (70 MB).") : undefined, value: opti.overview.auto || opti.overview.downloading, set: (on: boolean) => void opti.setAuto(on) } as Row,
-        { kind: "button", id: "optiscaler-games", label: t("Games with OptiScaler"), value: String(opti.overview.games.filter(({ on }) => on).length),
+        { kind: "button", id: "optiscaler-games", label: t("Games with OptiScaler"),
+          // The eye beside the number while more games are being found, as in the list.
+          value: opti.overview.reading ? <AsterLoader caption={String(opti.overview.games.filter(({ on }) => on).length)} delay={200} />
+            : String(opti.overview.games.filter(({ on }) => on).length),
           run: () => setFlow("optiscaler") } as Row] : []),
       ...(nvidia.length ? [{ kind: "group", label: "NVIDIA" } as const, ...nvidia.map((control): Row => control.toggle
         ? { kind: "toggle", id: control.id, label: control.label, value: control.value === "1", set: (next) => control.select(next ? "1" : "0") }
