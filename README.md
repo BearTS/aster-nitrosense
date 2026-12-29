@@ -14,6 +14,12 @@
 
 Aster is a Windows application for browsing and playing PC and emulated games with a controller. Its interface is designed for TVs and includes a game library, a window manager and a Control Center for use during gameplay.
 
+## About this fork
+
+Aster NitroSense is a fork of [Aster](https://github.com/LoZazaMastro/Aster) by LoZazaMastro. It adds [controls for Acer Nitro and Predator laptops](#acer-nitro-and-predator) to the Control Center: fans, lighting and power, through OpenSense.
+
+This fork has no installer of its own yet: the download below is the original Aster, without these controls. Aster's built-in update also comes from the original project and replaces this version. To build it yourself, see [CONTRIBUTING.md](CONTRIBUTING.md#building-the-app).
+
 ## Installation
 
 Download [Aster-Setup.exe](https://github.com/LoZazaMastro/Aster/releases/latest/download/Aster-Setup.exe) and open it.
@@ -66,6 +72,18 @@ The **Control Center** shows session duration, achievements, downloads and recen
 
 The **window manager** displays live previews of open games and applications using Windows thumbnails. Select a window to switch to it or close it directly from the preview.
 
+## Acer Nitro and Predator
+
+On an Acer Nitro or Predator laptop with [OpenSense](https://github.com/archivesteak/opensense) installed, the Control Center has an OpenSense widget:
+
+- **Cooling** — temperatures, fan speeds, automatic, maximum or manual fans, operating modes and CoolBoost.
+- **Lights** — brightness, effect, color, speed and direction.
+- **Power and keys** — charge limit, battery calibration, USB charging, Windows key and display overdrive.
+
+Only the settings your laptop has are shown. BIOS settings, GPU overclocking, fan curves and colors for single keys stay in OpenSense.
+
+Aster checks the laptop's model first. On any other PC the widget stays hidden and Aster never contacts the service. It also stays hidden if OpenSense finds no Acer gaming firmware. Aster does not install or start OpenSense.
+
 ## Emulation
 
 Select the folders containing your games, including existing EmuDeck folders. Aster scans them for supported formats, adds recognized games to the library and retrieves cover art.
@@ -112,4 +130,4 @@ Browse films and series, view title details and select a stream to play in Aster
 
 <br>
 
-<sub>Thanks to [Mantel](https://github.com/jarto666/mantel) by jarto666 and to [Playhub](https://github.com/LoZazaMastro/Playhub). Everything else Aster builds on is listed in [CREDITS.md](CREDITS.md). Released under [GPL-3.0-or-later](LICENSE). [RetroBIOS](https://github.com/Abdess/retrobios) is an independent project, not affiliated with Aster. Aster is not affiliated with Valve, Microsoft, Epic Games, Amazon, Electronic Arts, Ubisoft, Blizzard, GOG, Sony or Nintendo; their names belong to their owners.</sub>
+<sub>Thanks to [Mantel](https://github.com/jarto666/mantel) by jarto666 and to [Playhub](https://github.com/LoZazaMastro/Playhub). Everything else Aster builds on is listed in [CREDITS.md](CREDITS.md). Released under [GPL-3.0-or-later](LICENSE). [RetroBIOS](https://github.com/Abdess/retrobios) is an independent project, not affiliated with Aster. Aster is not affiliated with Valve, Microsoft, Epic Games, Amazon, Electronic Arts, Ubisoft, Blizzard, GOG, Sony, Nintendo or Acer; their names belong to their owners.</sub>
