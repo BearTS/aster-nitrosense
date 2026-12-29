@@ -66,6 +66,12 @@ The **Control Center** shows session duration, achievements, downloads and recen
 
 The **window manager** displays live previews of open games and applications using Windows thumbnails. Select a window to switch to it or close it directly from the preview.
 
+## Custom stores
+
+Add a store by the address of its `catalog.json` in **Settings → Library → Custom stores**. Aster shows its games with their names and covers, downloads them, puts them in your emulator's games folder and adds them to the library.
+
+Aster comes with no store. The format and how to host your own are in [docs/custom-stores.md](docs/custom-stores.md).
+
 ## Emulation
 
 Select the folders containing your games, including existing EmuDeck folders. Aster scans them for supported formats, adds recognized games to the library and retrieves cover art.

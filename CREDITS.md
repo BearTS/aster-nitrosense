@@ -108,6 +108,7 @@ Downloaded from their official sources when a feature needs them, and checked ag
 Not distributed with Aster. Each keeps its own license.
 
 - [Nile](https://github.com/imLinguin/nile) by imLinguin and contributors (GPL-3.0). Aster reads the Amazon Games account files that earlier versions saved through Nile.
+- The catalog format of custom stores is the one of [switch-store](https://github.com/DoctorXGR/switch-store) by DoctorXGR. No code or catalog of it is included.
 - [AMD ADLX](https://gpuopen.com/adlx/) by Advanced Micro Devices, for display settings on AMD graphics cards. The ADLX license is installed with Aster.
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/), which draws Aster's window. The installer gets it from Microsoft when it is missing.
 
