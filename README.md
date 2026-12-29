@@ -16,9 +16,13 @@ Aster is a Windows application for browsing and playing PC and emulated games wi
 
 ## About this fork
 
-Aster NitroSense is a fork of [Aster](https://github.com/LoZazaMastro/Aster) by LoZazaMastro. It adds [controls for Acer Nitro and Predator laptops](#acer-nitro-and-predator) to the Control Center: fans, lighting and power, through OpenSense.
+Aster NitroSense is a fork of [Aster](https://github.com/LoZazaMastro/Aster) by LoZazaMastro. It adds:
 
-This fork has no installer of its own yet: the download below is the original Aster, without these controls. Aster's built-in update also comes from the original project and replaces this version. To build it yourself, see [CONTRIBUTING.md](CONTRIBUTING.md#building-the-app).
+- **[Acer Nitro and Predator controls](#acer-nitro-and-predator)** — fans, lighting and power in the Control Center, through OpenSense.
+- **[Custom stores](#custom-stores)** — your own game catalog, from a `catalog.json` you host.
+- **[Streaming in Gaming Mode](#streaming-in-gaming-mode)** — a change meant to stop the black screen in Vibepollo.
+
+This fork has no installer of its own yet: the download below is the original Aster, without these features. Aster's built-in update also comes from the original project and replaces this version. To build it yourself, see [CONTRIBUTING.md](CONTRIBUTING.md#building-the-app).
 
 ## Installation
 
@@ -48,6 +52,10 @@ Aster retrieves metadata from Steam, IGDB, GOG, Epic Games, Xbox, PlayStation, N
 Enable **Settings → Gaming Mode** to start Aster in place of the Windows desktop when you sign in. You can switch to Desktop Mode from the Control Center or disable Gaming Mode in Settings.
 
 To open the Windows desktop at sign-in, hold **Esc** or **Shift**. If Aster stops responding, hold **Ctrl+Alt+Shift+D** to return to the desktop. Windows also loads the desktop if Aster fails to start.
+
+### Streaming in Gaming Mode
+
+Vibepollo and similar hosts can show a black screen when Windows has no desktop to capture. While one of them needs it, Aster opens the Windows desktop hidden behind itself and closes it after the stream. Programs that start with Windows may start with it.
 
 ### Window management and rendering
 
@@ -83,6 +91,12 @@ On an Acer Nitro or Predator laptop with [OpenSense](https://github.com/archives
 Only the settings your laptop has are shown. BIOS settings, GPU overclocking, fan curves and colors for single keys stay in OpenSense.
 
 Aster checks the laptop's model first. On any other PC the widget stays hidden and Aster never contacts the service. It also stays hidden if OpenSense finds no Acer gaming firmware. Aster does not install or start OpenSense.
+
+## Custom stores
+
+Add a store by the address of its `catalog.json` in **Settings → Library → Custom stores**. Aster shows its games with their names and covers, downloads them, puts them in your emulator's games folder and adds them to the library.
+
+Aster comes with no store. The format and how to host your own are in [docs/custom-stores.md](docs/custom-stores.md).
 
 ## Emulation
 

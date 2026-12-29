@@ -776,6 +776,13 @@ pub(crate) struct MetadataSearchResult {
     covers: Vec<String>,
 }
 
+impl MetadataSearchResult {
+    /// Its cover, when this is the game of exactly that name.
+    pub(crate) fn exact_cover(&self, title: &str) -> Option<String> {
+        (name_key(&self.title) == name_key(title)).then(|| self.covers.first().cloned()).flatten()
+    }
+}
+
 #[derive(Default)]
 struct CatalogResults {
     matches: HashMap<Key, ReviewMetadata>,

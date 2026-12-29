@@ -145,8 +145,10 @@ function ShelfRow({ shelf, focused, col, runningIds, bottomPassBadge, onPick }: 
  * What the player already has lives in the library; here games that are installed play and the
  * rest open their page.
  */
-export function Browse({ active, label, modes, own, xbox = false, emptyText }: {
+export function Browse({ active, label, modes, own, xbox = false, emptyText, onReload }: {
   active: boolean; label: string; modes: Mode[]; own?: (game: Game) => Game; xbox?: boolean; emptyText?: string;
+  /** Asks the store shown again for its list (X). */
+  onReload?: (mode: string) => void;
 }) {
   const running = useStore((s) => s.running);
   const runningIds = useMemo(() => running.map((r) => r.id), [running]);
@@ -250,6 +252,8 @@ export function Browse({ active, label, modes, own, xbox = false, emptyText }: {
           return open(game);
         case "menu":
           return game ? openGameMenu(game) : "edge";
+        case "x":
+          return onReload ? onReload(mode.id) : false;
       }
       if (grid) {
         switch (a) {
@@ -286,6 +290,7 @@ export function Browse({ active, label, modes, own, xbox = false, emptyText }: {
   if (game) hints.push(["a", "Details"]);
   else if (tile) hints.push(["a", "Select"]);
   if (modes.length > 1) hints.push([["lb", "rb"], "Filter"]);
+  if (onReload) hints.push(["x", "Reload"]);
   if (opened) hints.push(["b", "Back"]);
   hints.push(["y", "Search"]);
   useHints(hints, Layer.view, active);

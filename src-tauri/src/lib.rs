@@ -202,6 +202,7 @@ mod emulators;
 mod emulation_catalog;
 mod emulation_scan;
 mod emulation_metadata;
+mod custom_store;
 mod emulation_review_artwork;
 mod art_shrink;
 mod art_cleanup;
@@ -1050,6 +1051,7 @@ async fn gamepass_catalog(state: State<'_, AppState>, language: String) -> Resul
 /// "install-progress" events.
 #[tauri::command]
 fn install_game(app: AppHandle, state: State<'_, AppState>, id: String, chosen: Option<Vec<String>>, options: Option<store_game_operations::InstallChoice>) -> Result<(), String> {
+    if id.starts_with(custom_store::ID_PREFIX) { return custom_store::start(&app, &id); }
     if id.starts_with(steam_install::ID_PREFIX) {
         let player = steam_access::verified_player(&state)?;
         let game = find_game(&state, &id).filter(|game| game.source == "steam").ok_or("Steam game unavailable")?;
@@ -1231,6 +1233,10 @@ async fn cancel_steam_install(app: AppHandle, id: String, queued_only: bool, wit
 
 #[tauri::command]
 async fn cancel_install(app: AppHandle, state: State<'_, AppState>, id: String) -> Result<(), String> {
+    if id.starts_with(custom_store::ID_PREFIX) {
+        custom_store::cancel(&app, &id);
+        return Ok(());
+    }
     if id.starts_with(steam_install::ID_PREFIX) {
         steam_access::verify(&state)?;
         let result = steam_install::cancel(&app, &id).await;
@@ -4074,6 +4080,11 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(named_commands(tauri::generate_handler![
+            custom_store::custom_stores,
+            custom_store::custom_store_add,
+            custom_store::custom_store_remove,
+            custom_store::custom_store_catalog,
+            custom_store::custom_store_rom_folder,
             music_exclusive::music_local_started,
             music_exclusive::music_preview_gain,
             guide::guide_native_ready,

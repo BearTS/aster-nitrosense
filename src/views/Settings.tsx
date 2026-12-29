@@ -49,6 +49,8 @@ import { OptiScalerManager } from "../components/OptiScalerManager";
 import { useOptiScaler } from "../optiScaler";
 import { useInGame } from "../inGame";
 import { LinkedGameFolders, useLinkedFolders } from "../components/LinkedGameFolders";
+import { AddCustomStore, CustomStoreSettings } from "../components/CustomStoreSettings";
+import { useCustomStores } from "../customStores";
 import { SettingsGameFolderImport } from "../components/GameFolderImport";
 import { GamingStartupProcesses } from "../components/GamingStartupProcesses";
 import { InstalledGamesDialog } from "../components/InstalledGamesDialog";
@@ -150,7 +152,7 @@ interface WindowsSignIn {
   available: boolean; enabled: boolean; managed: boolean; otherUser: string | null; account: string; helloOnly: boolean; wakePassword: boolean; wakeChoice: boolean;
 }
 type Flow = "autoSignIn" | "optiscaler" | "freeSpace" | "windowsUpdate" | "asterUpdate" | "gamingStartupProcesses" | "steam" | "xbox" | ExternalStore | "stremio" | "add" | "tabs" | "cinemaSections" | "emulationGraphics" | "emulationLibrarySetup" | "emulationAddPlatform" | "emulationOffer" | "emulationLibraryRemove" | "emulationFolders" | "emulationFolderSearch" | "emulationTexturesDownload" | "emulationTextures" | "disableAudioControl"
-  | "addGameFolder" | "linkedFolders" | "hiddenGames" | "installedGames" | "gameThemesStream" | "gameThemesDownload" | "gameSoundbitesDownload" | "texturesDownload" | "gameThemesDelete" | "gameSoundbitesDelete" | "ytdlpUpdate" | "gameThemesUnlink" | "coverVertical" | "coverSquare" | "missingLogos" | "missingBackgrounds" | "curtainBackgrounds" | "musicFolder" | "musicImport" | "manageMusicFolder" | "manageEmulator" | "removeMusic" | "credits" | "startupMode" | "interfaceTrack" | "cinemaFolder"
+  | "addCustomStore" | "customStore" | "addGameFolder" | "linkedFolders" | "hiddenGames" | "installedGames" | "gameThemesStream" | "gameThemesDownload" | "gameSoundbitesDownload" | "texturesDownload" | "gameThemesDelete" | "gameSoundbitesDelete" | "ytdlpUpdate" | "gameThemesUnlink" | "coverVertical" | "coverSquare" | "missingLogos" | "missingBackgrounds" | "curtainBackgrounds" | "musicFolder" | "musicImport" | "manageMusicFolder" | "manageEmulator" | "removeMusic" | "credits" | "startupMode" | "interfaceTrack" | "cinemaFolder"
   | "weather" | "artworkSources" | "iidbKey" | "newsCountry" | "newsTopics" | "newsFeeds" | "refreshMusic" | "spotify" | "spotifyLibrary" | "spotifyPlayback" | "youtubeMusic" | "emulators" | "retroAchievements" | "rpcs3Trophies" | "discord" | "backup" | "diagnostics" | "speakers" | "speakerLevels" | "musicEqualizer" | "artistSearch" | "bluetooth" | "wifiJoin" | "network" | "padShortcuts" | typeof SYSTEM_POWER_ACTIONS[SystemPowerAction]["id"] | null;
 /** Pop-ups that fade in and out by themselves over Settings, without the page transition (139). */
 // Pop-ups in the top layer (<dialog> opened with showModal) fade on their own. The page transition snapshots the screen
@@ -362,6 +364,8 @@ export function Settings({ active }: { active: boolean }) {
   const [startupChoice, setStartupChoice] = useState<typeof MODES[number]>(MODES[0]);
   const [gameFolderId, setGameFolderId] = useState("");
   const gameFolders = useLinkedFolders(active && category === "library");
+  const customStores = useCustomStores((state) => state.stores);
+  const [customStoreId, setCustomStoreId] = useState<string>();
   const [backupAction, setBackupAction] = useState<"create" | "restore">("create");
   const [emulatorEntry, setEmulatorEntry] = useState<import("../components/EmulatorProfiles").EmulatorEntry>("presets");
   const openEmulator = (entry: typeof emulatorEntry) => { setEmulatorEntry(entry); setFlow("emulators"); };
@@ -792,6 +796,10 @@ export function Settings({ active }: { active: boolean }) {
         value: folder.status === "offline" ? t("Folder unavailable") : t("{n} games", { n: folder.gameCount }),
         run: () => { setGameFolderId(folder.id); setFlow("linkedFolders"); } })),
       ...(gameFolders.failed ? [{ kind: "button", id: "retry-folders", label: t("Could not load synced folders"), run: gameFolders.refresh } as Row] : []),
+      { kind: "group", label: t("Custom stores") },
+      { kind: "button", id: "add-custom-store", label: t("Add a store"), run: () => setFlow("addCustomStore") },
+      ...customStores.map((store): Row => ({ kind: "button", id: "custom-store-" + store.id, label: store.name, detail: store.url,
+        run: () => { setCustomStoreId(store.id); setFlow("customStore"); } })),
       { kind: "group", label: t("Automatic library updates at startup") },
       ...SOURCES.flatMap(([id, label]): Row[] => [
         { kind: "toggle", id: `src-${id}`, icon: id, label, value: settings.sources[id],
@@ -1543,6 +1551,8 @@ export function Settings({ active }: { active: boolean }) {
       <AnimatePresence>{keepPopup && flow === "installedGames" && <InstalledGamesDialog key="installed-games" onClose={closeFlow} />}</AnimatePresence>
       <AnimatePresence>{flow === "addGameFolder" && <SettingsGameFolderImport key={flow} onClose={closeFlow} onImported={gameFolders.replace} />}</AnimatePresence>
       {flow === "linkedFolders" && <LinkedGameFolders folder={gameFolders.folders?.find((folder) => folder.id === gameFolderId)} replace={gameFolders.replace} onClose={closeFlow} />}
+      {flow === "addCustomStore" && <AddCustomStore onClose={closeFlow} />}
+      {flow === "customStore" && <CustomStoreSettings id={customStoreId} onClose={closeFlow} />}
       {flow === "gamingStartupProcesses" && <GamingStartupProcesses onClose={closeFlow} />}
       {activeView === "settings" && flow === "windowsUpdate" && <WindowsUpdate onClose={closeFlow} />}
       {activeView === "settings" && flow === "asterUpdate" && <AsterUpdates onClose={closeFlow} />}

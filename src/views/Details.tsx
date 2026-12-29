@@ -1,5 +1,6 @@
 import { useGameUpdate } from "../storeUpdates";
 import { startStoreUpdate } from "../store";
+import { customStoreHasDownload } from "../customStores";
 import { howLongToBeatIcon, PlaytimeDialog, PlaytimeLabel, usePlaytime } from "../components/Playtime";
 import { ScrollingDescription } from "../components/ScrollingDescription";
 import { isEmulatedGame } from "./libraryView";
@@ -41,7 +42,7 @@ import { ease, spring, useScreenEntry } from "../motion";
 import { SteamFamily, SteamFriends } from "../components/SteamFamily";
 import { useSteamInstallCancel } from "../components/SteamInstallCancel";
 import { gamePassPartner } from "../gamePassPartners";
-import { askCancel, askStoreAccount, pauseSteamTransfer, resumeSteamTransfer, checkAccess, isPassTitle, closeGameDetails, closeRunning, gameById, installEdition, isCatalog, isStoreItem, launchFromDetails, openGameMenu, removeCustomGameFromAster, sourceLabel, startInstall, steamAchievementSession, toast, uninstall, useStore } from "../store";
+import { askCancel, askStoreAccount, pauseSteamTransfer, resumeSteamTransfer, checkAccess, isPassTitle, closeGameDetails, closeRunning, gameById, installEdition, isCatalog, isCustomStoreItem, isStoreItem, launchFromDetails, openGameMenu, removeCustomGameFromAster, sourceLabel, startInstall, steamAchievementSession, toast, uninstall, useStore } from "../store";
 import { watchTrailer } from "../trailer";
 import { claimTrailerAudio } from "../gameThemePreviewAudio";
 import { gameTrailers, preferredTrailer, trailerIdentity } from "../trailerPreference";
@@ -334,6 +335,11 @@ function actionsFor(game: Game, running: boolean, install: InstallProgress | und
       return [bar, { id: "program", label: t("Choose the program"), icon: OPEN_ICON, run: pickProgram }, cancel];
     }
     return [bar, cancel];
+  }
+  if (isCustomStoreItem(game)) {
+    const available = customStoreHasDownload(game.id);
+    return [{ id: "play", label: t(available ? "Install" : "No direct download"), primary: true, busy: !available, icon: DOWNLOAD,
+      run: () => { if (available) void startInstall(game, true, undefined, undefined, installOrigin()); } }];
   }
   if (game.source === "steam" && game.steamLicenseRevoked && !running) {
     return [{ id: "play", label: t("License unavailable"), primary: true, busy: true, icon: BAG_ICON, run: () => {} }];
@@ -661,7 +667,7 @@ export function Details() {
   if (game) {
     const after = actions.findIndex((action) => action.id === "achievements");
     const at = after >= 0 ? after + 1 : actions.findIndex((action) => action.id === "quit") + 1 || 1;
-    actions.splice(at, 0, { id: "options", label: t("Game options"), icon: <path d="M5 7h14M5 12h14M5 17h14" />, run: () => openGameMenu(game) });
+    if (!isCustomStoreItem(game)) actions.splice(at, 0, { id: "options", label: t("Game options"), icon: <path d="M5 7h14M5 12h14M5 17h14" />, run: () => openGameMenu(game) });
     if (playtime.length) actions.splice(at, 0, {
       id: "hltb", icon: howLongToBeatIcon, run: () => setPlaytimeOpen(true),
       label: ["HowLongToBeat", ...playtime.map(row => row.label + " " + row.duration)].join(", "),

@@ -5,7 +5,7 @@ import { AsterSearching } from "./AsterSearching";
 import { useHandler, useScrollFocus } from "../hooks";
 import { t } from "../i18n";
 import { Layer, useInput } from "../input";
-import { gamePassGames, isCatalog, isGame, isStoreItem, launch, onGamePass, openGameDetails, openGameMenu, ownCopy, searchStores, setFocus, useStore } from "../store";
+import { gamePassGames, isCatalog, isCustomStoreItem, isGame, isStoreItem, launch, onGamePass, openGameDetails, openGameMenu, ownCopy, searchStores, setFocus, useStore } from "../store";
 import type { XboxOwnership } from "../api";
 import type { Game } from "../types";
 import { matches } from "../util";
@@ -20,6 +20,7 @@ function resultAction(game: Game, access: boolean | null | undefined, ownership:
   if (game.installed || !isGame(game)) return "ready";
   if (access != null) return access ? "download" : "buy";
   if (ownership === "owned") return "download";
+  if (isCustomStoreItem(game)) return "download";
   if (isStoreItem(game)) return "buy";
   if (isCatalog(game) || ownership === "pass" || ownership === "none") {
     return gamePass && (isCatalog(game) || onGamePass(game)) ? "download" : "buy";
@@ -79,7 +80,7 @@ export function Search() {
     const squares = new Map<string, string[]>();
     for (const g of listed) if (g.art.squareCover?.length) squares.set(g.id, g.art.squareCover);
     const stores = hits.map((hit) => {
-      const copy = hit.source === "xbox" ? ownCopy(hit) : games.find(g => g.id === hit.id) ?? hit;
+      const copy = hit.source === "xbox" || isCustomStoreItem(hit) ? ownCopy(hit) : games.find(g => g.id === hit.id) ?? hit;
       if (hit.art.squareCover?.length && !squares.has(copy.id)) squares.set(copy.id, hit.art.squareCover);
       return copy;
     }).filter((g) => !g.hidden && !seen.has(g.id) && seen.add(g.id));

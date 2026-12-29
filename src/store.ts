@@ -59,6 +59,8 @@ interface State {
   xboxStore: StoreShelf[] | null;
   /** Games seen on the stores' lists, which the library doesn't have. */
   storeGames: Record<string, Game>;
+  /** The library game each custom store's game was installed as, by the store game's id. */
+  storeCopies: Record<string, string>;
   accounts: AccountsStatus | null;
   /** Settings is to open this store's sign-in. */
   signInAsk: "steam" | "xbox" | "discord" | null;
@@ -155,6 +157,7 @@ export const useStore = create<State>(() => ({
   steamStore: null,
   xboxStore: null,
   storeGames: {},
+  storeCopies: {},
   accounts: null,
   signInAsk: null,
   installs: {},
@@ -349,10 +352,16 @@ export const gameById = (id: string | null) =>
 export const isCatalog = (game: Game) => game.id.startsWith("gamepass:");
 /** On a store's lists and not in the library: it opens in that store. */
 export const isStoreItem = (game: Game) => !!game.tags?.includes("store");
+/** A game of a store the player added by its address (customStores.ts). */
+export const isCustomStoreItem = (game: Game) => game.id.startsWith("romstore:");
+/** Sets up what a custom store's download needs. Given by customStores.ts, which imports this module. */
+let prepareStoreInstall: ((game: Game) => Promise<void>) | undefined;
+export const prepareStoreInstallWith = (prepare: (game: Game) => Promise<void>) => { prepareStoreInstall = prepare; };
 
 /** The same game on Game Pass or in the library, which can install or play, for a store entry. */
 export function ownCopy(game: Game): Game {
-  const { games, catalog } = get();
+  const { games, catalog, storeCopies } = get();
+  if (isCustomStoreItem(game)) return games.find((g) => g.id === storeCopies[game.id]) ?? game;
   if (game.source === "steam") return games.find((g) => g.id === game.id) ?? game;
   const pass = catalog.find((c) => c.id === game.id.replace("msstore:", "gamepass:"));
   if (pass) return gamePassGames(games, [pass])[0];
@@ -475,7 +484,7 @@ export function publishGameArtwork(kind: ArtKind, result: SavedGameArtwork) {
   rememberInstalls();
 }
 
-function keepStoreGames(games: Game[]) {
+export function keepStoreGames(games: Game[]) {
   set((s) => ({ storeGames: { ...s.storeGames, ...Object.fromEntries(games.map((g) => [g.id, g])) } }));
 }
 
@@ -539,7 +548,10 @@ export async function searchStores(query: string): Promise<Game[]> {
     ...steam,
   ];
   keepStoreGames(games);
-  return games;
+  const words = query.trim().toLowerCase();
+  const custom = Object.values(get().storeGames)
+    .filter((game) => isCustomStoreItem(game) && game.name.toLowerCase().includes(words)).slice(0, 12).map(ownCopy);
+  return [...custom, ...games];
 }
 
 /** Installs the game behind an edition: the library's copy of it if there is one, and its own entry if not. */
@@ -1364,6 +1376,8 @@ export async function setHidden(game: Game, value: boolean) {
 }
 
 export function openGameMenu(game: Game, fromHome = false) {
+  // A custom store's game has nothing to manage before it is installed.
+  if (isCustomStoreItem(game)) return openGameDetails(game);
   if (isGame(game)) set({ gameMenu: game, gameMenuFromHome: fromHome });
 }
 
@@ -1880,6 +1894,11 @@ export async function startInstall(game: Game, anyway = false, chosen?: string[]
   if (!now || now.state === "canceling") return dropInstall(game.id);
   try {
     if (origin && !previous && get().installs[game.id]) rememberActivityOrigin(`install:${game.id}`, origin);
+    if (isCustomStoreItem(game)) {
+      await prepareStoreInstall?.(game);
+      // Cancelled while the emulator was being set up.
+      if (get().installs[game.id] !== now) return;
+    }
     await api.installGame(game.id, chosen, options);
   } catch (e) {
     if (game.source === "steam" && get().installs[game.id] !== now) return;
