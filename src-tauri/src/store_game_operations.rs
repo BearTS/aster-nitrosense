@@ -307,7 +307,7 @@ fn install_roots(app: &AppHandle) -> Vec<PathBuf> {
 }
 /// The folder the install dialog suggests: the last one used, else the last one chosen before
 /// Aster kept it in Settings, else Aster's own.
-fn default_root(app: &AppHandle) -> PathBuf {
+pub(crate) fn default_root(app: &AppHandle) -> PathBuf {
     last_folder(app).or_else(|| chosen_roots(app).into_iter().find(|p| p.is_dir()))
         .unwrap_or_else(|| crate::paths::get().game_roots()[0].clone())
 }
@@ -351,7 +351,7 @@ fn can_create_default(path: &Path) -> bool {
 
 /// A folder picked in the install dialog: an existing, ordinary folder given by its full path,
 /// or Aster's own default Games folder before the first install creates it.
-fn checked_root(raw: &str) -> Result<PathBuf, String> {
+pub(crate) fn checked_root(raw: &str) -> Result<PathBuf, String> {
     checked_root_with_default(raw, &crate::paths::get().game_roots()[0])
 }
 
@@ -963,7 +963,7 @@ fn empty_folder(dir: &Path) -> std::io::Result<()> {
     Ok(())
 }
 /// Windows keeps a file busy a moment after it's closed (an antivirus reading it): a few tries.
-fn retry(mut job: impl FnMut() -> std::io::Result<()>) -> std::io::Result<()> {
+pub(crate) fn retry(mut job: impl FnMut() -> std::io::Result<()>) -> std::io::Result<()> {
     let mut last = Ok(());
     for attempt in 0..6u64 {
         if attempt > 0 { std::thread::sleep(std::time::Duration::from_millis(250 * attempt)); }

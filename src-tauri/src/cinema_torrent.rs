@@ -468,7 +468,7 @@ fn valid_record(record: &JobRecord) -> bool {
         && record.summary.path.as_ref().is_none_or(|path| path.starts_with(&record.output))
 }
 
-fn public_tracker(input: &str) -> Option<Url> {
+pub(crate) fn public_tracker(input: &str) -> Option<Url> {
     let url = Url::parse(input).ok()?;
     if !matches!(url.scheme(), "http" | "https" | "udp") || !url.username().is_empty() || url.password().is_some() {
         return None;
@@ -639,7 +639,7 @@ async fn store_artwork(root: &Path, address: &str) -> Option<()> {
     }).await.ok()?
 }
 
-fn valid_hash(value: &str) -> bool {
+pub(crate) fn valid_hash(value: &str) -> bool {
     (value.len() == 40 && value.bytes().all(|byte| byte.is_ascii_hexdigit()))
         || (value.len() == 32 && value.bytes().all(|byte| byte.is_ascii_alphabetic() || matches!(byte, b'2'..=b'7')))
 }

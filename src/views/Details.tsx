@@ -36,6 +36,8 @@ import { TrailerSurface } from "../components/TrailerSurface";
 import { PackagePicker } from "../components/PackagePicker";
 import { SteamContentPanel } from "../components/SteamContentPanel";
 import { StoreInstallDialog } from "../components/StoreInstallDialog";
+import { CatalogInstallDialog } from "../components/CatalogInstallDialog";
+import { ProgramPicker } from "../components/ProgramPicker";
 import { topActionScroll, useScrollFocus } from "../hooks";
 import { errorText, locale, steamLanguage, t } from "../i18n";
 import { Layer, navigationScrollBehavior, useInput } from "../input";
@@ -43,7 +45,8 @@ import { ease, spring, useScreenEntry } from "../motion";
 import { SteamFamily, SteamFriends } from "../components/SteamFamily";
 import { useSteamInstallCancel } from "../components/SteamInstallCancel";
 import { gamePassPartner } from "../gamePassPartners";
-import { askCancel, askStoreAccount, pauseSteamTransfer, resumeSteamTransfer, checkAccess, isPassTitle, closeGameDetails, closeRunning, gameById, installEdition, isCatalog, isCustomStoreItem, isGame, isStoreItem, launchFromDetails, openGameMenu, removeCustomGameFromAster, sourceLabel, startInstall, steamAchievementSession, toast, uninstall, useStore } from "../store";
+import { askCancel, askStoreAccount, pauseSteamTransfer, resumeSteamTransfer, checkAccess, isPassTitle, closeGameDetails, closeRunning, gameById, installEdition, isCatalog, isCustomStoreItem, isGame, isOpenCatalogItem, isStoreItem, launchFromDetails, openGameMenu, removeCustomGameFromAster, sourceLabel, startInstall, steamAchievementSession, toast, uninstall, useStore } from "../store";
+import { chooseProgram, pauseTransfer, resumeTransfer, useTransfers, waitsForProgram } from "../transfers";
 import { watchTrailer } from "../trailer";
 import { claimTrailerAudio } from "../gameThemePreviewAudio";
 import { gameTrailers, preferredTrailer, trailerIdentity } from "../trailerPreference";
@@ -318,6 +321,7 @@ function actionsFor(game: Game, running: boolean, install: InstallProgress | und
       // A download of Aster's own that a crash or a closed Aster interrupted goes on where it was.
       icon: DOWNLOAD, run: () => {
         if (canStopLauncherWait(game, install)) askCancel(game);
+        else if (install.state === "paused" && isOpenCatalogItem(game)) void resumeTransfer(game.id);
         else if (install.state === "paused" && game.managedInstall) void startInstall(game, true);
       } };
     if (install.state === "done") return [bar];
@@ -334,6 +338,11 @@ function actionsFor(game: Game, running: boolean, install: InstallProgress | und
     // Everything is downloaded but the store's program isn't in it: the player points at the right one.
     if (pickProgram && game.managedInstall && install.state === "paused" && install.errorCode === "store.program_missing") {
       return [bar, { id: "program", label: t("Choose the program"), icon: OPEN_ICON, run: pickProgram }, cancel];
+    }
+    if (isOpenCatalogItem(game) && (install.state === "downloading" || install.state === "paused" || install.queuePosition)) {
+      const paused = install.state === "paused";
+      return [bar, { id: "transfer", label: t(paused ? "Resume" : "Pause"), icon: paused ? PLAY_ICON : PAUSE_ICON,
+        run: () => void (paused ? resumeTransfer(game.id) : pauseTransfer(game.id)) }, cancel];
     }
     return [bar, cancel];
   }
@@ -384,7 +393,8 @@ function actionsFor(game: Game, running: boolean, install: InstallProgress | und
   if (showAchievements) {
     list.push({ id: "achievements", label: t("Achievements"), icon: TROPHY, run: showAchievements });
   }
-  if (game.source === "custom") {
+  // One Aster installed itself is uninstalled instead, files and all.
+  if (game.source === "custom" && !game.managedInstall) {
     // A game added by hand has nothing to uninstall: it leaves Aster instead.
     list.push({
       id: "remove",
@@ -513,6 +523,7 @@ export function Details() {
   const [choosing, setChoosing] = useState<{ items: BundleItem[]; anyway: boolean } | null>(null);
   // The folder of a finished download whose program the player is picking.
   const [programFolder, setProgramFolder] = useState<string | null>(null);
+  const askingProgram = useTransfers((s) => detailsId !== null && s.programAsk === detailsId);
   const uninstalling = useStore((s) => !!detailsId && s.uninstalling.includes(detailsId));
   const offAccount = useStore((s) => detailsId !== null && s.access[detailsId] === false);
   const [pickingEdition, setPickingEdition] = useState(false);
@@ -623,6 +634,7 @@ export function Details() {
     { id: "play", label: move.label, primary: true, progress: move.percent, icon: MOVE_ICON, run: () => {} },
     { id: "cancel", label: t("Cancel"), busy: move.stopping, icon: null, run: () => cancelGameMove(game.id) },
   ] : game ? actionsFor(game, running.some((r) => r.id === game.id), install, offAccount, storeGame, () => setPickingEdition(true), beginInstall, hasAchievements ? () => setAchievements(true) : null, installOrigin, () => {
+      if (isOpenCatalogItem(game)) return chooseProgram(game.id);
       void api.installProgramFolder(game.id).then((folder) => {
         if (folder) setProgramFolder(folder); else void startInstall(game, true);
       }).catch((error) => toast(errorText(error), "warn", "installs", game.id));
@@ -674,7 +686,7 @@ export function Details() {
   if (game) {
     const after = actions.findIndex((action) => action.id === "achievements");
     const at = after >= 0 ? after + 1 : actions.findIndex((action) => action.id === "quit") + 1 || 1;
-    if (!isCustomStoreItem(game)) actions.splice(at, 0, { id: "options", label: t("Game options"), icon: <path d="M5 7h14M5 12h14M5 17h14" />, run: () => openGameMenu(game) });
+    if (!isCustomStoreItem(game) && !isOpenCatalogItem(game)) actions.splice(at, 0, { id: "options", label: t("Game options"), icon: <path d="M5 7h14M5 12h14M5 17h14" />, run: () => openGameMenu(game) });
     if (playtime.length) actions.splice(at, 0, {
       id: "hltb", icon: howLongToBeatIcon, run: () => setPlaytimeOpen(true),
       label: ["HowLongToBeat", ...playtime.map(row => row.label === "HowLongToBeat" ? row.duration : row.label + " " + row.duration)].join(", "),
@@ -742,7 +754,7 @@ export function Details() {
   const fullscreenOverlay = achievements || hasViewing;
   // Andrea, 10 Dec: the game's theme keeps playing over its pictures; only a video, which has its own sound, stops it.
   // Andrea, 11 Dec (E70): the game's theme goes on while its achievements are open over the page.
-  useDetailsThemeCover(detailsId, viewing?.kind === "video" || !!choosing || pickingEdition || pickingDlc || steamContent || uninstalling || !!askingInstall);
+  useDetailsThemeCover(detailsId, viewing?.kind === "video" || !!choosing || pickingEdition || pickingDlc || steamContent || uninstalling || !!askingInstall || askingProgram);
   useScreenEntry(fullscreenOverlay || choosing || pickingEdition || pickingDlc || steamContent ? null : game?.id ?? null, page);
   useLayoutEffect(() => {
     const closed = wasFullscreen.current && !fullscreenOverlay;
@@ -1187,7 +1199,15 @@ export function Details() {
             else void startInstall(game, choosing.anyway, packages, undefined, origin);
           }} />
         )}
-        {askingInstall && (
+        {askingProgram && waitsForProgram(install) && (
+          <ProgramPicker key="program" game={game} onClose={() => useTransfers.setState({ programAsk: null })}
+            onChoose={(program) => void startInstall(game, true, undefined, { program })} />
+        )}
+        {askingInstall && isOpenCatalogItem(game) && (
+          <CatalogInstallDialog key="catalog-install" game={game} onClose={() => useStore.setState({ installAsk: null })}
+            onInstall={(choice, origin) => void startInstall(game, askingInstall.anyway, undefined, choice, origin)} />
+        )}
+        {askingInstall && !isOpenCatalogItem(game) && (
           <StoreInstallDialog key="store-install" game={game} onClose={() => useStore.setState({ installAsk: null })}
             onInstall={(choice, origin) => void startInstall(game, askingInstall.anyway, askingInstall.packages, choice, origin)} />
         )}

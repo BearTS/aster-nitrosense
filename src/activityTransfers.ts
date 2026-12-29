@@ -41,6 +41,8 @@ export type ActivityRow = {
   open: () => void;
   /** A resumes instead of opening: a download its store has paused. */
   resume?: () => void;
+  /** Y puts a waiting download of Aster's own before the others. */
+  first?: () => void;
   action?: ActivityAction;
 };
 

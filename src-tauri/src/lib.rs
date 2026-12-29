@@ -204,6 +204,9 @@ mod emulation_catalog;
 mod emulation_scan;
 mod emulation_metadata;
 mod custom_store;
+mod transfers;
+mod unpack;
+mod managed_games;
 mod emulation_review_artwork;
 mod art_shrink;
 mod art_cleanup;
@@ -1053,6 +1056,7 @@ async fn gamepass_catalog(state: State<'_, AppState>, language: String) -> Resul
 #[tauri::command]
 fn install_game(app: AppHandle, state: State<'_, AppState>, id: String, chosen: Option<Vec<String>>, options: Option<store_game_operations::InstallChoice>) -> Result<(), String> {
     if id.starts_with(custom_store::ID_PREFIX) { return custom_store::start(&app, &id); }
+    if id.starts_with(managed_games::ID_PREFIX) { return managed_games::start(&app, &id, options); }
     if id.starts_with(steam_install::ID_PREFIX) {
         let player = steam_access::verified_player(&state)?;
         let game = find_game(&state, &id).filter(|game| game.source == "steam").ok_or("Steam game unavailable")?;
@@ -1198,7 +1202,7 @@ async fn store_install_options(app: AppHandle, state: State<'_, AppState>, id: S
 /// The folder of a download that finished without its program, for the picker on the game's page.
 #[tauri::command(async)]
 fn install_program_folder(app: AppHandle, id: String) -> Option<String> {
-    store_game_operations::pending_folder(&app, &id)
+    store_game_operations::pending_folder(&app, &id).or_else(|| managed_games::pending_folder(&app, &id))
 }
 
 /// Free space for a folder picked in the install dialog.
@@ -1238,6 +1242,9 @@ async fn cancel_install(app: AppHandle, state: State<'_, AppState>, id: String) 
         custom_store::cancel(&app, &id);
         return Ok(());
     }
+    if id.starts_with(managed_games::ID_PREFIX) {
+        return tauri::async_runtime::spawn_blocking(move || managed_games::cancel(&app, &id)).await.map_err(|e| e.to_string());
+    }
     if id.starts_with(steam_install::ID_PREFIX) {
         steam_access::verify(&state)?;
         let result = steam_install::cancel(&app, &id).await;
@@ -1268,7 +1275,7 @@ async fn installs(app: AppHandle) -> Result<Vec<install::ProgressEvent>, String>
     // Recovering interrupted installs walks the partial download directories.
     // Read the active list last so paused entries cannot mask a new transfer.
     tauri::async_runtime::spawn_blocking(move || {
-        let interrupted = store_game_operations::interrupted(&app);
+        let interrupted = store_game_operations::interrupted(&app).into_iter().chain(managed_games::interrupted(&app));
         let mut list = install::active_events();
         for p in interrupted {
             if !list.iter().any(|event| event.progress.id == p.id) { list.push(p.into()); }
@@ -1289,6 +1296,7 @@ async fn uninstall_game(app: AppHandle, state: State<'_, AppState>, id: String) 
         let (app, id) = (app.clone(), id.clone());
         tauri::async_runtime::spawn_blocking(move || optiscaler::leave(&app, &id)).await.map_err(|e| e.to_string())?;
     }
+    if managed_games::is_managed(&id) { return managed_games::uninstall(&app, &id).await.map(|()| false); }
     if store_game_operations::managed(&app, &game) { return store_game_operations::uninstall(&app, &game).await.map(|()| false); }
     tauri::async_runtime::spawn_blocking(move || uninstall::start(&app, &game)).await.map_err(|e| e.to_string())?
 }
@@ -4086,6 +4094,13 @@ pub fn run() {
             custom_store::custom_store_remove,
             custom_store::custom_store_catalog,
             custom_store::custom_store_rom_folder,
+            transfers::transfer_pause,
+            transfers::transfer_resume,
+            transfers::transfer_reorder,
+            transfers::transfer_settings,
+            managed_games::managed_install_options,
+            managed_games::managed_program_choices,
+            managed_games::managed_install_titles,
             music_exclusive::music_local_started,
             music_exclusive::music_preview_gain,
             guide::guide_native_ready,

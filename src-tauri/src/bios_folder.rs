@@ -101,7 +101,28 @@ fn safe_relative(path: &Path) -> bool {
     path.components().all(|part| matches!(part, std::path::Component::Normal(_))) && path.file_name().is_some()
 }
 
+/// Told of every piece written while an archive is unpacked; an error stops the work there.
+pub(crate) type Watch<'a> = &'a dyn Fn(u64) -> io::Result<()>;
+
+fn copy(input: &mut dyn Read, file: &mut fs::File, watch: Watch) -> io::Result<()> {
+    let mut buffer = vec![0; 256 * 1024];
+    loop {
+        let count = match input.read(&mut buffer) {
+            Ok(0) => return Ok(()),
+            Ok(count) => count,
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            Err(error) => return Err(error),
+        };
+        file.write_all(&buffer[..count])?;
+        watch(count as u64)?;
+    }
+}
+
 pub(crate) fn unpack_zip(archive: &Path, output: &Path, budget: &mut u64) -> Result<(), String> {
+    unpack_zip_watched(archive, output, budget, &|_| Ok(()))
+}
+
+pub(crate) fn unpack_zip_watched(archive: &Path, output: &Path, budget: &mut u64, watch: Watch) -> Result<(), String> {
     let mut zip = zip::ZipArchive::new(fs::File::open(archive).map_err(|error| error.to_string())?).map_err(|error| error.to_string())?;
     for index in 0..zip.len() {
         let mut entry = zip.by_index(index).map_err(|error| error.to_string())?;
@@ -113,12 +134,16 @@ pub(crate) fn unpack_zip(archive: &Path, output: &Path, budget: &mut u64) -> Res
         *budget = budget.checked_sub(size).ok_or("the archive is too large")?;
         fs::create_dir_all(path.parent().ok_or("bad entry")?).map_err(|error| error.to_string())?;
         let mut file = fs::File::create(&path).map_err(|error| error.to_string())?;
-        io::copy(&mut (&mut entry).take(size + 1), &mut file).map_err(|error| error.to_string())?;
+        copy(&mut (&mut entry).take(size + 1), &mut file, watch).map_err(|error| error.to_string())?;
     }
     Ok(())
 }
 
 pub(crate) fn unpack_7z(archive: &Path, output: &Path, budget: &mut u64) -> Result<(), String> {
+    unpack_7z_watched(archive, output, budget, &|_| Ok(()))
+}
+
+pub(crate) fn unpack_7z_watched(archive: &Path, output: &Path, budget: &mut u64, watch: Watch) -> Result<(), String> {
     let file = fs::File::open(archive).map_err(|error| error.to_string())?;
     let mut reader = sevenz_rust2::ArchiveReader::new_with_memory_limit(file, sevenz_rust2::Password::empty(), 1024 * 1024)
         .map_err(|error| error.to_string())?;
@@ -131,7 +156,7 @@ pub(crate) fn unpack_7z(archive: &Path, output: &Path, budget: &mut u64) -> Resu
         if entry.is_directory() { fs::create_dir_all(&path)?; return Ok(true); }
         if let Some(parent) = path.parent() { fs::create_dir_all(parent)?; }
         let mut file = fs::File::create(&path)?;
-        io::copy(input, &mut file)?;
+        copy(input, &mut file, watch)?;
         Ok(true)
     }).map_err(|error| error.to_string())
 }

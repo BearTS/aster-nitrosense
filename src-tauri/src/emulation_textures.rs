@@ -1045,6 +1045,19 @@ fn verified(archive: &Path, pack: &Pack, cancelled: &AtomicBool) -> Result<bool,
     Ok(format!("{:x}", hash.finalize()) == pack.sha1)
 }
 
+/// A RAR archive into the empty folder `staging`, for unpack.rs. RAR4 and what Windows' reader cannot decode go
+/// through 7-Zip.
+#[cfg(windows)]
+pub(crate) fn unpack_rar(archive: &Path, staging: &Path, stop: &AtomicBool) -> Result<(), &'static str> {
+    match texture_rar::extract(archive, staging, stop) {
+        Some(Ok(())) => Ok(()),
+        Some(Err(texture_rar::Failure::Refused(reason))) => Err(reason),
+        Some(Err(texture_rar::Failure::Decoder)) | None => texture_rar::extract_with_seven_zip(archive, staging, stop),
+    }
+}
+#[cfg(not(windows))]
+pub(crate) fn unpack_rar(_: &Path, _: &Path, _: &AtomicBool) -> Result<(), &'static str> { Err(UNREADABLE) }
+
 /// The console form of Windows tar cannot represent every RAR5 filename.
 fn extract(archive: &Path, staging: &Path, cancelled: &AtomicBool, target: &Target, pack: &Pack) -> Result<(), String> {
     if cancelled.load(Ordering::Acquire) { return Err(CANCELLED.into()); }

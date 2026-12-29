@@ -91,6 +91,7 @@ import { Details } from "./views/Details";
 import { GamePass, XboxStore } from "./views/GamePass";
 import { CustomStores } from "./views/CustomStores";
 import { startCustomStores } from "./customStores";
+import { startTransfers } from "./transfers";
 import { Apps } from "./views/Apps";
 import { Home } from "./views/Home";
 import { Library } from "./views/Library";
@@ -138,6 +139,7 @@ const MOUNT_AHEAD: boolean = false;
 
 function useWarmTabs(ready: boolean) {
   useEffect(startCustomStores, []);
+  useEffect(startTransfers, []);
   const [warm, setWarm] = useState(NOTHING_WARM);
   const prepared = useRef(new Set<string>());
   useEffect(() => {

@@ -242,6 +242,7 @@ pub(crate) fn custom_game_of_size(c: &CustomGame, size: Option<u64>) -> Game {
         Launch::Uri { uri: c.path.clone() }
     };
     let mut game = Game::new("custom", c.id.clone(), c.name.clone(), launch);
+    game.managed_install = crate::managed_games::is_managed(&game.id);
     let exe = if is_exe { Some(c.path.as_str()) } else { c.target.as_deref() };
     if let Some(exe) = exe.filter(|_| c.rom_path.is_none()) {
         game.install_dir = Path::new(exe).parent().map(|p| p.to_string_lossy().to_string());
