@@ -29,20 +29,25 @@ export function playtimeRows(data: Result): Row[] {
   }] : []);
 }
 
-export function usePlaytime(title?: string, releaseDate?: string | null) {
+/** `asked`: the game's page has answered, so its year is known if anyone has it. Only then can a game be said to have no times. */
+export function usePlaytime(title?: string, releaseDate?: string | null, asked = false) {
   const year = Number(releaseDate?.match(/\b(?:19|20)\d{2}\b/)?.[0]) || null;
-  const [result, setResult] = useState<{ title: string; year: number | null; data: Result }>();
+  const [result, setResult] = useState<{ title: string; year: number | null; data: Result | null }>();
   useEffect(() => {
     if (!isTauri || !title) return;
     let active = true;
     void invoke<Result | null>("game_playtime", { title, year }).then(data => {
-      if (active && data) setResult({ title, year, data });
-    }).catch(() => {});
+      // Times found before the year was known stay when the year finds none.
+      if (active) setResult(old => !data && old?.data && old.title === title && old.year === null ? old : { title, year, data });
+    }).catch(() => {}); // Without the data nothing is known about the game, and nothing is said.
     return () => { active = false; };
   }, [title, year]);
   const lang = language();
-  return useMemo(() => result && result.title === title && (result.year === year || result.year === null)
-    ? playtimeRows(result.data) : [], [result, title, year, lang]);
+  return useMemo(() => {
+    if (!result || result.title !== title) return [];
+    if (result.data) return result.year === year || result.year === null ? playtimeRows(result.data) : [];
+    return asked && result.year === year ? [{ category: 0, label: "HowLongToBeat", duration: labels()[6] }] : [];
+  }, [result, title, year, asked, lang]);
 }
 
 export function PlaytimeLabel({ rows, active, paused }: { rows: Row[]; active: boolean; paused: boolean }) {
@@ -80,7 +85,7 @@ export function PlaytimeDialog({ rows, game, close }: { rows: Row[]; game: strin
     actions={[]} className="playtime-card" onClose={close}>
     <dl className="playtime-list">
       {rows.map(row => <div key={row.category}>
-        <dt>{row.label}</dt>
+        {row.label !== "HowLongToBeat" && <dt>{row.label}</dt>}
         <dd><strong>{row.duration}</strong></dd>
       </div>)}
     </dl>
