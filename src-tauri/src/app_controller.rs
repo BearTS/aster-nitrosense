@@ -845,6 +845,7 @@ impl AppController {
             if matches!(control, Control::Close) && scope == Scope::AccountPanel {
                 crate::amazon_games::signin::cancel_for_window(window);
                 crate::artwork_account::cancel_for_window(window);
+                crate::mods::nexus_page::cancel_for_window(window);
                 return DialogStep::Stay;
             }
             if matches!(control, Control::Close) && crate::login_window::owns(window) {

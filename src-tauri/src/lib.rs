@@ -275,6 +275,9 @@ mod wmi;
 mod lossless_scaling;
 mod opensense;
 mod optiscaler;
+mod game_guard;
+mod mods;
+mod trainers;
 #[cfg(windows)]
 mod in_game;
 #[cfg(windows)]
@@ -360,7 +363,8 @@ pub fn leave() {
     if !root.is_absolute() || !report.is_absolute() { return; }
     let folders = paths::Paths::unified(root, None);
     // First: the rest asks drivers and services, which may stop this program.
-    let left = optiscaler::leave_all(folders.data(), folders.cache());
+    let mut left = optiscaler::leave_all(folders.data(), folders.cache());
+    left.extend(mods::leave_all(folders.data()));
     #[cfg(windows)]
     {
         audio_devices::leave(folders.data());
@@ -1129,10 +1133,12 @@ async fn start_steam_update(app: AppHandle, state: State<'_, AppState>, id: Stri
         return Err("Close the game before updating it".into());
     }
     if game.steam_license_revoked { return Err(steam_access::REVOKED.into()); }
-    // With Aurelia's Steam session the update downloads without Steam's window.
-    #[cfg(windows)]
-    if aurelia_library::take_update(&app, &game.id) { return Ok(()); }
-    steam_install::start_update(&app, &game.id).await
+    mods::around(&app, &game.id, async {
+        // With Aurelia's Steam session the update downloads without Steam's window.
+        #[cfg(windows)]
+        if aurelia_library::take_update(&app, &game.id) { return Ok(()); }
+        steam_install::start_update(&app, &game.id).await
+    }).await
 }
 
 /// Update all: Steam takes every listed update into its own queue at once, scheduled ones included, and
@@ -1144,6 +1150,13 @@ async fn queue_steam_updates(app: AppHandle, state: State<'_, AppState>, ids: Ve
         .filter(|id| find_game(&state, id).is_some_and(|game| game.installed && game.source == "steam" && !game.steam_license_revoked))
         .filter(|id| !state.running.lock().unwrap().iter().any(|running| &running.id == *id))
         .filter_map(|id| id.strip_prefix("steam:")?.parse().ok()).collect();
+    {
+        let (app, appids) = (app.clone(), appids.clone());
+        let _ = tauri::async_runtime::spawn_blocking(move || for appid in appids {
+            mods::park(&app, &format!("steam:{appid}"));
+            mods::put_back(&app, &format!("steam:{appid}"));
+        }).await;
+    }
     #[cfg(windows)]
     {
         // Aurelia takes what it can; Steam's queue gets the rest.
@@ -1183,7 +1196,10 @@ async fn managed_available_updates(app: AppHandle, sources: Vec<String>) -> Vec<
 #[tauri::command(async)]
 fn start_managed_update(app: AppHandle, state: State<'_, AppState>, game_id: String, expected_version: String) -> Result<(), String> {
     let game = find_game(&state, &game_id).ok_or("Game not found — refresh the library")?;
-    store_game_operations::start_update(&app, &game, expected_version)
+    mods::park(&app, &game_id);
+    let started = store_game_operations::start_update(&app, &game, expected_version);
+    mods::put_back(&app, &game_id);
+    started
 }
 
 /// The install dialog's choices for a game Aster installs itself: folder, language, size.
@@ -1286,7 +1302,7 @@ async fn uninstall_game(app: AppHandle, state: State<'_, AppState>, id: String) 
     if game.source == "steam" { steam_access::verify(&state)?; }
     {
         let (app, id) = (app.clone(), id.clone());
-        tauri::async_runtime::spawn_blocking(move || optiscaler::leave(&app, &id)).await.map_err(|e| e.to_string())?;
+        tauri::async_runtime::spawn_blocking(move || { optiscaler::leave(&app, &id); mods::leave(&app, &id); }).await.map_err(|e| e.to_string())?;
     }
     if store_game_operations::managed(&app, &game) { return store_game_operations::uninstall(&app, &game).await.map(|()| false); }
     tauri::async_runtime::spawn_blocking(move || uninstall::start(&app, &game)).await.map_err(|e| e.to_string())?
@@ -1305,7 +1321,7 @@ async fn move_installed_game(app: AppHandle, state: State<'_, AppState>, id: Str
     // While the files move, library scans keep the game as it was: one entry, installed, with
     // the same id and everything the player set for it.
     let moving = library::moving::Moving::start(&id).ok_or(MOVING)?;
-    let result = move_by_store(&app, &state, &game, &destination).await;
+    let result = mods::around(&app, &id, move_by_store(&app, &state, &game, &destination)).await;
     drop(moving);
     // One refresh once it's over: the new folder after a move, the same game after a cancel.
     let source: &'static str = match game.source.as_str() { "steam" => "steam", "epic" => "epic", "gog" => "gog", "amazon" => "amazon", "ubisoft" => "ubisoft", _ => "" };
@@ -1351,9 +1367,12 @@ fn ubisoft_verify_game(app: AppHandle, state: State<'_, AppState>, id: String) -
     let game = find_game(&state, &id).filter(|g| g.installed).ok_or("Game not found — refresh the library")?;
     if matches!(game.source.as_str(), "epic" | "gog") {
         if library::moving::is_moving(&id) { return Err(MOVING.into()); }
-        return store_game_operations::start_file_check(&app, &game);
     }
-    store_game_operations::ubisoft_verify(&app, &game)
+    mods::park(&app, &id);
+    let started = if matches!(game.source.as_str(), "epic" | "gog") { store_game_operations::start_file_check(&app, &game) }
+        else { store_game_operations::ubisoft_verify(&app, &game) };
+    mods::put_back(&app, &id);
+    started
 }
 
 /// Where an installed game can move to. An error means it can't move: the option stays hidden.
@@ -4020,6 +4039,7 @@ pub fn run() {
             if !isolated_qa { display_modes::start(); }
             if !isolated_qa { handheld::start(app.handle()); }
             if !isolated_qa { optiscaler::start(app.handle()); }
+            if !isolated_qa { mods::start(app.handle()); }
             #[cfg(windows)]
             if !isolated_qa { in_game::start(app.handle()); }
             // A tracing session outlives an Aster that crashed.
@@ -4547,6 +4567,25 @@ pub fn run() {
             optiscaler::optiscaler_overview,
             optiscaler::optiscaler_auto,
             optiscaler::optiscaler_allow,
+            mods::mods_available,
+            mods::mods_match,
+            mods::mods_browse,
+            mods::mod_files,
+            mods::mod_install,
+            mods::mod_install_local,
+            mods::mod_place,
+            mods::mods_installed,
+            mods::mods_apply,
+            mods::nexus_account,
+            mods::nexus_sign_in,
+            mods::nexus_sign_out,
+            mods::nexus_open_page,
+            mods::nexus_close_page,
+            trainers::trainer_status,
+            trainers::trainer_set,
+            trainers::trainer_enable,
+            trainers::trainer_search,
+            trainers::trainer_download,
             #[cfg(windows)]
             in_game::in_game_status,
             #[cfg(windows)]

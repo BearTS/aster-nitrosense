@@ -1045,6 +1045,21 @@ fn verified(archive: &Path, pack: &Pack, cancelled: &AtomicBool) -> Result<bool,
     Ok(format!("{:x}", hash.finalize()) == pack.sha1)
 }
 
+/// A RAR archive that is not a texture pack, into an empty folder: a mod (mods/).
+pub(crate) fn unpack_rar(archive: &Path, output: &Path) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        let going = AtomicBool::new(false);
+        match texture_rar::extract(archive, output, &going) {
+            Some(Ok(())) => Ok(()),
+            Some(Err(texture_rar::Failure::Refused(reason))) => Err(reason.to_owned()),
+            Some(Err(texture_rar::Failure::Decoder)) | None => texture_rar::extract_with_seven_zip(archive, output, &going).map_err(str::to_owned),
+        }
+    }
+    #[cfg(not(windows))]
+    { let _ = (archive, output); Err(UNREADABLE.into()) }
+}
+
 /// The console form of Windows tar cannot represent every RAR5 filename.
 fn extract(archive: &Path, staging: &Path, cancelled: &AtomicBool, target: &Target, pack: &Pack) -> Result<(), String> {
     if cancelled.load(Ordering::Acquire) { return Err(CANCELLED.into()); }

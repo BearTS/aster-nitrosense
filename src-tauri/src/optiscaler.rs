@@ -89,7 +89,7 @@ struct Book {
     /// The last time everybody started over (START_OVER).
     #[serde(default, skip_serializing_if = "none_yet")]
     round: u8,
-    /// An anti-cheat was seen at work in these games while they ran: nothing in their folder says it.
+    /// The games an anti-cheat was seen at work in, as earlier versions kept them. The list is game_guard.rs' now.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     watched: BTreeSet<String>,
     #[serde(flatten)]
@@ -144,13 +144,13 @@ fn book_read(app: &AppHandle) -> bool {
 }
 
 /// The page that lists the games asks again. News of one game only carries its id. Not «aster-optiscaler», which tells the player that a game lost it.
-fn changed(app: &AppHandle) { let _ = app.emit("aster-optiscaler-list", ()); }
+pub(crate) fn changed(app: &AppHandle) { let _ = app.emit("aster-optiscaler-list", ()); }
 
 fn plain(path: &Path) -> bool {
     path.file_name().is_some() && path.components().all(|part| matches!(part, Component::Normal(_)))
 }
 
-fn hash(path: &Path) -> std::io::Result<String> {
+pub(crate) fn hash(path: &Path) -> std::io::Result<String> {
     let mut file = std::fs::File::open(path)?;
     let mut digest = Sha256::new();
     let mut bytes = [0; 64 * 1024];
@@ -441,14 +441,14 @@ fn read_game(app: &AppHandle, game: &Game, root: &Path, known: &[String], until:
 
 /// None: Steam did not answer, and nothing was known.
 fn guard(app: &AppHandle, game: &Game, root: &Path, patience: Duration) -> Option<bool> {
-    if book(app, |book| book.watched.contains(&game.id)) || crate::in_game::has_guard(app, game) { return Some(true); }
+    if crate::game_guard::seen(app, &game.id) || crate::in_game::has_guard(app, game) { return Some(true); }
     crate::in_game::asked_of_steam(app, game, patience)
         .or_else(|| seen(|games| games.get(&game.id).filter(|seen| seen.known(root)).and_then(|seen| seen.guarded)).filter(|guarded| !guarded))
 }
 
 /// What is known of it, without touching its drive.
 fn guard_known(app: &AppHandle, id: &str) -> Option<bool> {
-    if book(app, |book| book.watched.contains(id)) { return Some(true); }
+    if crate::game_guard::seen(app, id) { return Some(true); }
     seen(|games| games.get(id).filter(|seen| seen.rule == RULE).and_then(|seen| seen.guarded))
 }
 
@@ -456,7 +456,7 @@ fn guard_known(app: &AppHandle, id: &str) -> Option<bool> {
 fn guard_now(app: &AppHandle, id: &str) -> Option<bool> {
     let Some(game) = game(app, id) else { return Some(false) };
     let Some((root, _)) = candidate(&game) else { return Some(false) };
-    if book(app, |book| book.watched.contains(id)) { return Some(true); }
+    if crate::game_guard::seen(app, id) { return Some(true); }
     let known = seen(|games| games.get(id).filter(|seen| seen.current(&root, game.size_bytes, crate::model::now())).and_then(|seen| seen.guarded));
     // An update may have brought one since the folder was read.
     if known == Some(false) && crate::in_game::has_guard(app, &game) {
@@ -466,11 +466,7 @@ fn guard_now(app: &AppHandle, id: &str) -> Option<bool> {
     known.or_else(|| guard(app, &game, &root, PATIENCE))
 }
 
-/// An anti-cheat was seen at work in the running game.
-pub(crate) fn seen_at_work(app: &AppHandle, id: &str) {
-    if !book(app, |book| book.watched.insert(id.to_owned())) { return; }
-    changed(app);
-}
+pub(crate) fn watched_before(app: &AppHandle) -> BTreeSet<String> { book(app, |book| book.watched.clone()) }
 
 /// Whatever Aster put there goes, also where the list that said so was lost.
 fn out_of_a_guarded_one(app: &AppHandle, id: &str, root: &Path, inside: &Path) {
@@ -584,7 +580,7 @@ impl Place {
 
 // ---- The files in the game's folder.
 
-fn link(path: &Path) -> bool {
+pub(crate) fn link(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok_and(|data| crate::replaced_media::reparse_point(&data))
 }
 
@@ -935,7 +931,8 @@ pub(crate) fn installed(app: &AppHandle) -> Vec<Game> {
 
 /// quiet: only what is already known, without waking a drive.
 fn overview(app: &AppHandle, quiet: bool) -> Overview {
-    let Book { auto, games: choices, watched, .. } = book(app, |book| book.clone());
+    let Book { auto, games: choices, .. } = book(app, |book| book.clone());
+    let watched = crate::game_guard::all_seen(app);
     let (mut games, mut unknown) = (Vec::new(), Vec::new());
     for game in installed(app) {
         let Some((root, known)) = candidate(&game) else { continue };

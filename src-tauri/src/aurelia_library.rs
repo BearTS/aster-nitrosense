@@ -883,6 +883,11 @@ pub(crate) async fn steam_verify_game(app: AppHandle, state: tauri::State<'_, Ap
     if game_running(&app, &game.id) { return Err("Close the game first".into()); }
     let appid = steam_appid(&game.id).ok_or("Game not found — refresh the library")?;
     if install::updating(&game.id) { return Err("Steam is busy with this game. Try again when it has finished".into()); }
+    {
+        // Steam checks its own files: the mods are out until it is done.
+        let (app, id) = (app.clone(), game.id.clone());
+        let _ = tauri::async_runtime::spawn_blocking(move || { crate::mods::park(&app, &id); crate::mods::put_back(&app, &id); }).await;
+    }
     // Without Aurelia's session (a sign-in from Steam's web page, an older Aster) the Steam client
     // checks the files itself, asked in the background like Aster's updates: same pill, same toast.
     if !crate::aurelia_steam::linked_now() {

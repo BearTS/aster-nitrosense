@@ -54,7 +54,7 @@ pub(crate) struct Origin {
 }
 
 fn account_panel(window: HWND) -> bool {
-    crate::amazon_games::signin::owns(window) || crate::artwork_account::owns(window)
+    crate::amazon_games::signin::owns(window) || crate::artwork_account::owns(window) || crate::mods::nexus_page::owns(window)
 }
 
 impl Origin {
