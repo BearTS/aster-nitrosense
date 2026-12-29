@@ -1,5 +1,6 @@
 .DS_Store
 dist
+dist-companion
 node_modules
 release
 src-tauri/gen

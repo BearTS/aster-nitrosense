@@ -606,6 +606,13 @@ mod native {
         })
     }
 
+    /// The IPv4 addresses in use, and how Windows files the network behind each one.
+    pub fn home_addresses() -> Vec<(Ipv4Addr, Option<&'static str>)> {
+        let connections = connections();
+        addresses().into_iter().filter(|entry| entry.up)
+            .filter_map(|entry| Some((entry.ip?.parse().ok()?, connections.get(&entry.guid).map(|connection| connection.category)))).collect()
+    }
+
     fn addresses() -> Vec<Address> {
         use windows_sys::Win32::NetworkManagement::IpHelper::*;
         use windows_sys::Win32::NetworkManagement::Ndis::IfOperStatusUp;
@@ -1111,6 +1118,11 @@ mod native {
         }
     }
 }
+
+#[cfg(windows)]
+pub(crate) use native::home_addresses;
+#[cfg(not(windows))]
+pub(crate) fn home_addresses() -> Vec<(Ipv4Addr, Option<&'static str>)> { Vec::new() }
 
 /// `--change-network …`, started elevated by Aster itself: one change, then the end.
 pub fn change_from_command_line() {

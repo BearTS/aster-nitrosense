@@ -9,6 +9,10 @@ fn main() {
     game_library("aster_display_lock.dll", &["display-lock/display_lock.c"], &[]);
     game_library("aster_in_game.dll", &["in-game/shared.c", "in-game/direct3d11.c", "in-game/direct3d9.c", "in-game/screen.c", "in-game/vulkan_layer.c"], &["in-game/in_game.h", "in-game/vulkan_layer.h"]);
     game_library_32();
+    // The phone's page is built by `npm run build`; without it the companion is there but has no page to show.
+    let page = std::path::Path::new("../dist-companion");
+    std::fs::create_dir_all(page).expect("companion page folder");
+    println!("cargo:rerun-if-changed={}", page.display());
     // Tauri's own manifest plus Windows 10 and 11: without that line Windows tells every library in this process
     // that it runs on Windows 8, and Lossless Scaling then captures nothing (black screen, 27 Dec).
     println!("cargo:rerun-if-changed=aster.exe.manifest");

@@ -208,6 +208,12 @@ const help: Record<string, readonly [string, string]> = {
   "emulation-library-remove": ["trash", "Aster removes the games from its library and deletes the artwork, themes and soundbites saved only for those games. ROMs, saves and emulator settings stay on your PC. Texture Packs are not deleted: you can remove them from Manage Texture Packs."],
   "add-custom-store": ["storeBadge", "Add a store of your own by the address of its catalog.json. Its games download, install and appear in your library."],
   "custom-store-": ["storeBadge", "Reload or remove this store."],
+  companion: ["settings", "See your library, start installs and follow them from your phone's browser."],
+  "companion-on": ["settings", "Turn the companion on or off. Windows asks for your permission, because its firewall must let the phone in."],
+  "companion-firewall": ["settings", "Lets paired phones through Windows Firewall: only to Aster, only on this port, and only from private networks."],
+  "companion-address": ["settings", "The address phones use to reach this PC. A phone paired at another address has to be paired again."],
+  "companion-pair": ["settings", "Show a QR code and six digits. They let in one phone and stop working after two minutes."],
+  "companion-phone-": ["settings", "Take away this phone's access. It is disconnected at once."],
   "emulator-detect": ["emulator", "Scan for installed emulators and ROM folders."],
   "emulator-root": ["collection", "Choose the main folder that contains your emulators or ROM collections."],
   "emulator-profile-": ["emulator", "Edit the emulator, ROM folder and launch options for {name}."],
@@ -404,7 +410,7 @@ export function SettingsContext({ item, square, showCounts, categories, preview,
   const swatch = item.id.startsWith("accent:") ? item.id.slice(7) : null;
   const helpId = item.id === "gaming-switch" && item.destination ? `switch-to-${item.destination}` : item.id;
   const notification = NOTIFICATION_CATEGORIES.find(category => helpId.startsWith(`notice-${category}-`));
-  const family = ["game-folder-", "custom-store-", "music-folder-", "emulator-profile-", "widget-", "device-", "emu-auto-", "network-wifi:", "network-cable:"]
+  const family = ["game-folder-", "custom-store-", "companion-phone-", "music-folder-", "emulator-profile-", "widget-", "device-", "emu-auto-", "network-wifi:", "network-cable:"]
     .find(prefix => helpId.startsWith(prefix) && helpId !== "emu-auto-detect");
   const context = help[helpId] ?? (notification ? help["notice-" + helpId.slice(notification.length + 8)] : family ? help[family] : undefined);
   const emulationSquare = square;

@@ -45,6 +45,8 @@ fn main() {
         Some("--install-controller-drivers") => aster_lib::install_controller_drivers(),
         // Started elevated from Settings for one change to a network (network.rs).
         Some("--change-network") => aster_lib::change_network(),
+        // Started elevated from Settings for the phone companion's firewall rule (companion/firewall.rs).
+        Some("--companion-firewall") => aster_lib::change_companion_firewall(),
         // Started elevated from Settings for Windows' automatic sign-in (console_logon.rs).
         Some("--windows-autologon") => aster_lib::change_windows_sign_in(),
         // Started by the setup while it uninstalls Aster (Setup.cs Traces).
