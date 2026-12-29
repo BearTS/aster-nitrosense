@@ -5658,5 +5658,12 @@
   "Text color": "สีข้อความ",
   "Background opacity": "ความทึบของพื้นหลัง",
   "Shows notifications, the Control Center and the performance overlay even over games in exclusive fullscreen. If a game has an anti-cheat or causes problems, turn it off in its Properties.": "แสดงการแจ้งเตือน ศูนย์ควบคุม และโอเวอร์เลย์ประสิทธิภาพได้แม้บนเกมที่ใช้โหมดเต็มหน้าจอแบบเอกสิทธิ์ หากเกมมีระบบป้องกันการโกงหรือมีปัญหา ให้ปิดในคุณสมบัติของเกมนั้น",
-  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "เกมที่รองรับจะเริ่มด้วย FSR ของ AMD แทนตัวอัปสเกลของเกมเอง หากเกมแครช ระบบจะปิด FSR ในเกมนั้นเพื่อให้เริ่มเกมได้อย่างปลอดภัย"
+  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "เกมที่รองรับจะเริ่มด้วย FSR ของ AMD แทนตัวอัปสเกลของเกมเอง หากเกมแครช ระบบจะปิด FSR ในเกมนั้นเพื่อให้เริ่มเกมได้อย่างปลอดภัย",
+  "Steam content": "เนื้อหา Steam",
+  "Build ID": "ID บิลด์",
+  "Branch": "แบรนช์",
+  "Depots": "ดีโป",
+  "Depot {id}": "ดีโป {id}",
+  "Manifest {id}": "แมนิเฟสต์ {id}",
+  "Steam's record of this game couldn't be read": "ไม่สามารถอ่านข้อมูลของ Steam เกี่ยวกับเกมนี้ได้"
 }

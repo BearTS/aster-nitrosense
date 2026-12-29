@@ -5672,5 +5672,12 @@
   "Text color": "Цвят на текста",
   "Background opacity": "Плътност на фона",
   "Shows notifications, the Control Center and the performance overlay even over games in exclusive fullscreen. If a game has an anti-cheat or causes problems, turn it off in its Properties.": "Показва известията, Центъра за управление и показателите за производителност дори върху игри в изключителен режим на цял екран. Ако дадена игра има античийт или създава проблеми, изключете го от нейните Свойства.",
-  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "Съвместимите игри стартират с FSR на AMD вместо със своя ъпскейлър. Ако дадена игра се срине, той се изключва за нея, за да стартира безопасно."
+  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "Съвместимите игри стартират с FSR на AMD вместо със своя ъпскейлър. Ако дадена игра се срине, той се изключва за нея, за да стартира безопасно.",
+  "Steam content": "Съдържание от Steam",
+  "Build ID": "ID на компилацията",
+  "Branch": "Клон",
+  "Depots": "Депа",
+  "Depot {id}": "Депо {id}",
+  "Manifest {id}": "Манифест {id}",
+  "Steam's record of this game couldn't be read": "Данните на Steam за тази игра не можаха да бъдат прочетени"
 }

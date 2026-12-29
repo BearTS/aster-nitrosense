@@ -5700,5 +5700,12 @@
   "Text color": "Kolor tekstu",
   "Background opacity": "Krycie tła",
   "Shows notifications, the Control Center and the performance overlay even over games in exclusive fullscreen. If a game has an anti-cheat or causes problems, turn it off in its Properties.": "Pokazuje powiadomienia, Centrum sterowania i nakładkę wydajności także nad grami w wyłącznym trybie pełnoekranowym. Jeśli gra ma zabezpieczenie przed oszustwami lub sprawia problemy, wyłącz tę funkcję w jej Właściwościach.",
-  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "Zgodne gry uruchamiają się z FSR firmy AMD zamiast własnego upscalera. Jeśli gra ulegnie awarii, zostaje on w niej wyłączony, aby uruchomiła się bezpiecznie."
+  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "Zgodne gry uruchamiają się z FSR firmy AMD zamiast własnego upscalera. Jeśli gra ulegnie awarii, zostaje on w niej wyłączony, aby uruchomiła się bezpiecznie.",
+  "Steam content": "Zawartość Steam",
+  "Build ID": "ID kompilacji",
+  "Branch": "Gałąź",
+  "Depots": "Magazyny",
+  "Depot {id}": "Magazyn {id}",
+  "Manifest {id}": "Manifest {id}",
+  "Steam's record of this game couldn't be read": "Nie udało się odczytać danych Steam o tej grze"
 }

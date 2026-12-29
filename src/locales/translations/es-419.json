@@ -5686,5 +5686,12 @@
   "Text color": "Color del texto",
   "Background opacity": "Opacidad del fondo",
   "Shows notifications, the Control Center and the performance overlay even over games in exclusive fullscreen. If a game has an anti-cheat or causes problems, turn it off in its Properties.": "Muestra los avisos, el Centro de control y la superposición de rendimiento también sobre los juegos en pantalla completa exclusiva. Si un juego tiene un sistema antitrampas o da problemas, desactívalo en sus Propiedades.",
-  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "Los juegos compatibles se inician con el FSR de AMD en lugar de su propio escalador. Si un juego falla, se desactiva en él para que se inicie de forma segura."
+  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "Los juegos compatibles se inician con el FSR de AMD en lugar de su propio escalador. Si un juego falla, se desactiva en él para que se inicie de forma segura.",
+  "Steam content": "Contenido de Steam",
+  "Build ID": "ID de compilación",
+  "Branch": "Rama",
+  "Depots": "Depósitos",
+  "Depot {id}": "Depósito {id}",
+  "Manifest {id}": "Manifiesto {id}",
+  "Steam's record of this game couldn't be read": "No se pudieron leer los datos de Steam sobre este juego"
 }

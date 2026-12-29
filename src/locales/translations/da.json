@@ -5672,5 +5672,12 @@
   "Text color": "Tekstfarve",
   "Background opacity": "Baggrundens dækkeevne",
   "Shows notifications, the Control Center and the performance overlay even over games in exclusive fullscreen. If a game has an anti-cheat or causes problems, turn it off in its Properties.": "Viser meddelelser, Kontrolcenter og ydeevneoverlay også oven på spil i eksklusiv fuld skærm. Hvis et spil har anti-cheat eller giver problemer, kan du slå det fra i spillets Egenskaber.",
-  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "Kompatible spil starter med AMD's FSR i stedet for deres egen opskalering. Hvis et spil går ned, slås det fra i spillet, så det kan starte sikkert."
+  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "Kompatible spil starter med AMD's FSR i stedet for deres egen opskalering. Hvis et spil går ned, slås det fra i spillet, så det kan starte sikkert.",
+  "Steam content": "Steam-indhold",
+  "Build ID": "Build-id",
+  "Branch": "Gren",
+  "Depots": "Depoter",
+  "Depot {id}": "Depot {id}",
+  "Manifest {id}": "Manifest {id}",
+  "Steam's record of this game couldn't be read": "Steams data om dette spil kunne ikke læses"
 }

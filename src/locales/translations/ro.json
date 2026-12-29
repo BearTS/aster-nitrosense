@@ -5686,5 +5686,12 @@
   "Text color": "Culoarea textului",
   "Background opacity": "Opacitatea fundalului",
   "Shows notifications, the Control Center and the performance overlay even over games in exclusive fullscreen. If a game has an anti-cheat or causes problems, turn it off in its Properties.": "Afișează notificările, Centrul de control și suprapunerea de performanță chiar și peste jocurile în ecran complet exclusiv. Dacă un joc are anti-cheat sau creează probleme, dezactivează-l din Proprietățile jocului.",
-  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "Jocurile compatibile pornesc cu FSR de la AMD în locul propriului upscaler. Dacă un joc se blochează, acesta este dezactivat în joc pentru a porni în siguranță."
+  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "Jocurile compatibile pornesc cu FSR de la AMD în locul propriului upscaler. Dacă un joc se blochează, acesta este dezactivat în joc pentru a porni în siguranță.",
+  "Steam content": "Conținut Steam",
+  "Build ID": "ID versiune",
+  "Branch": "Ramură",
+  "Depots": "Depozite",
+  "Depot {id}": "Depozit {id}",
+  "Manifest {id}": "Manifest {id}",
+  "Steam's record of this game couldn't be read": "Datele Steam despre acest joc nu au putut fi citite"
 }

@@ -5672,5 +5672,12 @@
   "Text color": "Tekstfarge",
   "Background opacity": "Bakgrunnens dekkevne",
   "Shows notifications, the Control Center and the performance overlay even over games in exclusive fullscreen. If a game has an anti-cheat or causes problems, turn it off in its Properties.": "Viser varsler, Kontrollsenter og ytelsesoverlegg også over spill i eksklusiv fullskjerm. Hvis et spill har juksebeskyttelse eller skaper problemer, slår du det av i Egenskaper for spillet.",
-  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "Kompatible spill starter med AMDs FSR i stedet for sin egen oppskalering. Hvis et spill krasjer, slås det av i spillet, slik at det starter trygt."
+  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "Kompatible spill starter med AMDs FSR i stedet for sin egen oppskalering. Hvis et spill krasjer, slås det av i spillet, slik at det starter trygt.",
+  "Steam content": "Steam-innhold",
+  "Build ID": "Bygg-ID",
+  "Branch": "Gren",
+  "Depots": "Depoter",
+  "Depot {id}": "Depot {id}",
+  "Manifest {id}": "Manifest {id}",
+  "Steam's record of this game couldn't be read": "Kunne ikke lese Steams data om dette spillet"
 }

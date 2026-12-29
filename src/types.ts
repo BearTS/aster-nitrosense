@@ -496,3 +496,9 @@ export interface Power {
   charging: boolean;
 }
 
+/** What Steam installed for a game, from its appmanifest (steam_content.rs). `branch` is null on the default one. */
+export interface SteamContent {
+  buildId: string | null;
+  branch: string | null;
+  depots: { id: number; manifest: string; sizeBytes: number; dlcAppId: number | null }[];
+}

@@ -5654,5 +5654,12 @@
   "Text color": "글자 색",
   "Background opacity": "배경 불투명도",
   "Shows notifications, the Control Center and the performance overlay even over games in exclusive fullscreen. If a game has an anti-cheat or causes problems, turn it off in its Properties.": "독점 전체 화면 게임 위에도 알림, 제어 센터, 성능 오버레이를 표시합니다. 게임에 안티 치트가 있거나 문제가 생기면 해당 게임의 속성에서 끄세요.",
-  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "호환되는 게임은 자체 업스케일러 대신 AMD의 FSR로 시작됩니다. 게임이 충돌하면 안전하게 시작되도록 해당 게임에서 꺼집니다."
+  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "호환되는 게임은 자체 업스케일러 대신 AMD의 FSR로 시작됩니다. 게임이 충돌하면 안전하게 시작되도록 해당 게임에서 꺼집니다.",
+  "Steam content": "Steam 콘텐츠",
+  "Build ID": "빌드 ID",
+  "Branch": "브랜치",
+  "Depots": "디포",
+  "Depot {id}": "디포 {id}",
+  "Manifest {id}": "매니페스트 {id}",
+  "Steam's record of this game couldn't be read": "이 게임에 대한 Steam 데이터를 읽을 수 없습니다"
 }

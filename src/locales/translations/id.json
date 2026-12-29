@@ -5658,5 +5658,12 @@
   "Text color": "Warna teks",
   "Background opacity": "Opasitas latar",
   "Shows notifications, the Control Center and the performance overlay even over games in exclusive fullscreen. If a game has an anti-cheat or causes problems, turn it off in its Properties.": "Menampilkan notifikasi, Pusat Kontrol, dan overlay performa bahkan di atas game layar penuh eksklusif. Jika sebuah game memiliki anti-cheat atau bermasalah, nonaktifkan dari Properti game tersebut.",
-  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "Game yang kompatibel dimulai dengan FSR dari AMD sebagai ganti upscaler bawaannya. Jika sebuah game mogok, FSR dinonaktifkan di game itu agar dapat dimulai dengan aman."
+  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "Game yang kompatibel dimulai dengan FSR dari AMD sebagai ganti upscaler bawaannya. Jika sebuah game mogok, FSR dinonaktifkan di game itu agar dapat dimulai dengan aman.",
+  "Steam content": "Konten Steam",
+  "Build ID": "ID build",
+  "Branch": "Cabang",
+  "Depots": "Depot",
+  "Depot {id}": "Depot {id}",
+  "Manifest {id}": "Manifes {id}",
+  "Steam's record of this game couldn't be read": "Data Steam tentang game ini tidak dapat dibaca"
 }

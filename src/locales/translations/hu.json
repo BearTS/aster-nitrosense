@@ -5672,5 +5672,12 @@
   "Text color": "Szövegszín",
   "Background opacity": "Háttér átlátszatlansága",
   "Shows notifications, the Control Center and the performance overlay even over games in exclusive fullscreen. If a game has an anti-cheat or causes problems, turn it off in its Properties.": "Az értesítéseket, a Vezérlőközpontot és a teljesítményátfedést a kizárólagos teljes képernyős játékok fölött is megjeleníti. Ha egy játéknak csalásvédelme van vagy gondot okoz, kapcsold ki a játék Tulajdonságaiban.",
-  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "A kompatibilis játékok a saját felskálázójuk helyett az AMD FSR-jével indulnak. Ha egy játék összeomlik, annál kikapcsol, hogy a játék biztonságosan elinduljon."
+  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "A kompatibilis játékok a saját felskálázójuk helyett az AMD FSR-jével indulnak. Ha egy játék összeomlik, annál kikapcsol, hogy a játék biztonságosan elinduljon.",
+  "Steam content": "Steam-tartalom",
+  "Build ID": "Build azonosítója",
+  "Branch": "Ág",
+  "Depots": "Tárolók",
+  "Depot {id}": "Tároló {id}",
+  "Manifest {id}": "Manifest {id}",
+  "Steam's record of this game couldn't be read": "Nem sikerült beolvasni a Steam adatait erről a játékról"
 }

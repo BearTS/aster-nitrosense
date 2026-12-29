@@ -177,6 +177,8 @@ const glyph = {
   properties: <path d="M4 7h16M4 12h16M4 17h16M8 5v4m8 1v4m-6 1v4" />,
   // Tabler «file-check».
   verify: <path d="M14 3v4a1 1 0 0 0 1 1h4M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2zM9 15l2 2l4 -4" />,
+  // Tabler «stack-2».
+  steamContent: <path d="M12 4l-8 4l8 4l8 -4l-8 -4M4 12l8 4l8 -4M4 16l8 4l8 -4" />,
   rename: <path d="M4 20h4l10-10-4-4L4 16zM13.5 6.5l4 4" />,
   metadata: <path d="M4 5h16M4 10h16M4 15h9M4 20h12" />,
   association: <path d="m10 13 4-4m-7 7-1.6 1.6a3 3 0 0 1-4.2-4.2L6 8.6a3 3 0 0 1 4.2 0m3.6.8 1.6-1.6a3 3 0 0 1 4.2 4.2l-4.8 4.8a3 3 0 0 1-4.2 0" />,
@@ -230,6 +232,7 @@ function GameMenuPages({ game, onClose }: { game: Game; onClose: () => void }) {
   const appMenu = current.kind === "app";
   const prefs = useStore((state) => state.settings?.aster);
   const fromHome = useStore((state) => state.gameMenuFromHome);
+  const onDetailsPage = useStore((state) => state.detailsId === game.id);
   // A running game stays on Home while it runs: removing it is offered once it is closed.
   const isRunning = useStore((state) => state.running.some((entry) => entry.id === game.id));
   const [page, setPage] = useState<Page>("menu");
@@ -810,6 +813,9 @@ function GameMenuPages({ game, onClose }: { game: Game; onClose: () => void }) {
     // Steam's «Verify integrity of game files», done by Aurelia; progress shows in the pill.
     ...(libraryGame && current.source === "steam" && current.installed ? [{ id: "property-verify", label: t("Verify game files"), icon: glyph.verify,
       run: () => void api.steamVerifyGame(current.id).catch((error) => toast(errorText(error), "warn")) }] : []),
+    // Its panel opens on the game's page, which has the DLC list it links to.
+    ...(libraryGame && onDetailsPage && current.source === "steam" && current.installed && !appMenu ? [{ id: "property-steam-content",
+      label: t("Steam content"), icon: glyph.steamContent, run: () => useStore.setState({ steamContentId: current.id, gameMenu: null }) }] : []),
     // The same for Ubisoft games, done by Aster from Ubisoft's manifest, and for the Epic and GOG
     // games Aster installed; progress shows in the pill.
     ...(libraryGame && checksOwnFiles && current.installed && ubisoftVerifiable === current.id ? [{ id: "property-verify",

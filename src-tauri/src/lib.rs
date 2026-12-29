@@ -133,6 +133,7 @@ mod steam_update_client;
 #[cfg(windows)]
 mod steam_awake;
 mod steam_store;
+mod steam_content;
 #[cfg(windows)]
 mod steam_dlc;
 mod stremio_account;
@@ -4445,6 +4446,7 @@ pub fn run() {
             game_language::set_game_language,
             game_language::gog_dlcs,
             game_language::gog_install_dlc,
+            steam_content::steam_content,
             steam_dlc::steam_dlcs,
             steam_dlc::steam_install_dlc,
             epic_dlc::epic_dlcs,

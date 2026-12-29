@@ -5654,5 +5654,12 @@
   "Text color": "文字の色",
   "Background opacity": "背景の不透明度",
   "Shows notifications, the Control Center and the performance overlay even over games in exclusive fullscreen. If a game has an anti-cheat or causes problems, turn it off in its Properties.": "通知、コントロールセンター、パフォーマンスオーバーレイを、排他的フルスクリーンのゲームの上にも表示します。ゲームにアンチチートがある場合や問題が起きる場合は、そのゲームのプロパティでオフにしてください。",
-  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "対応ゲームは、独自のアップスケーラーの代わりに AMD の FSR で起動します。クラッシュしたゲームでは、安全に起動できるようオフになります。"
+  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "対応ゲームは、独自のアップスケーラーの代わりに AMD の FSR で起動します。クラッシュしたゲームでは、安全に起動できるようオフになります。",
+  "Steam content": "Steamコンテンツ",
+  "Build ID": "ビルドID",
+  "Branch": "ブランチ",
+  "Depots": "デポ",
+  "Depot {id}": "デポ {id}",
+  "Manifest {id}": "マニフェスト {id}",
+  "Steam's record of this game couldn't be read": "このゲームに関するSteamのデータを読み取れませんでした"
 }

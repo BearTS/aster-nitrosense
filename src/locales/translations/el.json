@@ -5672,5 +5672,12 @@
   "Text color": "Χρώμα κειμένου",
   "Background opacity": "Αδιαφάνεια φόντου",
   "Shows notifications, the Control Center and the performance overlay even over games in exclusive fullscreen. If a game has an anti-cheat or causes problems, turn it off in its Properties.": "Εμφανίζει τις ειδοποιήσεις, το Κέντρο ελέγχου και την επικάλυψη απόδοσης ακόμη και πάνω από παιχνίδια σε αποκλειστική πλήρη οθόνη. Αν ένα παιχνίδι έχει anti-cheat ή παρουσιάζει προβλήματα, απενεργοποιήστε το από τις Ιδιότητές του.",
-  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "Τα συμβατά παιχνίδια ξεκινούν με το FSR της AMD αντί για το δικό τους upscaler. Αν ένα παιχνίδι καταρρεύσει, απενεργοποιείται σε αυτό για να ξεκινήσει με ασφάλεια."
+  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "Τα συμβατά παιχνίδια ξεκινούν με το FSR της AMD αντί για το δικό τους upscaler. Αν ένα παιχνίδι καταρρεύσει, απενεργοποιείται σε αυτό για να ξεκινήσει με ασφάλεια.",
+  "Steam content": "Περιεχόμενο Steam",
+  "Build ID": "Αναγνωριστικό έκδοσης",
+  "Branch": "Κλάδος",
+  "Depots": "Αποθήκες",
+  "Depot {id}": "Αποθήκη {id}",
+  "Manifest {id}": "Μανιφέστο {id}",
+  "Steam's record of this game couldn't be read": "Δεν ήταν δυνατή η ανάγνωση των δεδομένων του Steam για αυτό το παιχνίδι"
 }

@@ -5658,5 +5658,12 @@
   "Text color": "Màu chữ",
   "Background opacity": "Độ mờ nền",
   "Shows notifications, the Control Center and the performance overlay even over games in exclusive fullscreen. If a game has an anti-cheat or causes problems, turn it off in its Properties.": "Hiển thị thông báo, Trung tâm điều khiển và lớp phủ hiệu năng ngay cả trên trò chơi toàn màn hình độc quyền. Nếu trò chơi có hệ thống chống gian lận hoặc gặp sự cố, hãy tắt trong Thuộc tính của trò chơi đó.",
-  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "Các trò chơi tương thích khởi động bằng FSR của AMD thay cho bộ nâng cấp hình ảnh của riêng chúng. Nếu một trò chơi bị sập, FSR sẽ được tắt trong trò chơi đó để khởi động an toàn."
+  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "Các trò chơi tương thích khởi động bằng FSR của AMD thay cho bộ nâng cấp hình ảnh của riêng chúng. Nếu một trò chơi bị sập, FSR sẽ được tắt trong trò chơi đó để khởi động an toàn.",
+  "Steam content": "Nội dung Steam",
+  "Build ID": "ID bản dựng",
+  "Branch": "Nhánh",
+  "Depots": "Kho nội dung",
+  "Depot {id}": "Kho nội dung {id}",
+  "Manifest {id}": "Bản kê {id}",
+  "Steam's record of this game couldn't be read": "Không thể đọc dữ liệu của Steam về trò chơi này"
 }

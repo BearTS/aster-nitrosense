@@ -5672,5 +5672,12 @@
   "Text color": "Metin rengi",
   "Background opacity": "Arka plan opaklığı",
   "Shows notifications, the Control Center and the performance overlay even over games in exclusive fullscreen. If a game has an anti-cheat or causes problems, turn it off in its Properties.": "Bildirimleri, Denetim Merkezi'ni ve performans katmanını özel tam ekran oyunların üzerinde bile gösterir. Bir oyunda hile koruması varsa veya sorun çıkıyorsa oyunun Özellikler sayfasından kapat.",
-  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "Uyumlu oyunlar kendi ölçekleyicileri yerine AMD'nin FSR'siyle başlar. Bir oyun çökerse güvenle başlaması için o oyunda kapatılır."
+  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "Uyumlu oyunlar kendi ölçekleyicileri yerine AMD'nin FSR'siyle başlar. Bir oyun çökerse güvenle başlaması için o oyunda kapatılır.",
+  "Steam content": "Steam içeriği",
+  "Build ID": "Derleme kimliği",
+  "Branch": "Dal",
+  "Depots": "Depolar",
+  "Depot {id}": "Depo {id}",
+  "Manifest {id}": "Bildirim {id}",
+  "Steam's record of this game couldn't be read": "Steam'in bu oyunla ilgili verileri okunamadı"
 }

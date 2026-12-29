@@ -5700,5 +5700,12 @@
   "Text color": "Колір тексту",
   "Background opacity": "Непрозорість тла",
   "Shows notifications, the Control Center and the performance overlay even over games in exclusive fullscreen. If a game has an anti-cheat or causes problems, turn it off in its Properties.": "Показує сповіщення, Центр керування й накладку продуктивності навіть поверх ігор у монопольному повноекранному режимі. Якщо гра має античит або виникають проблеми, вимкніть його у властивостях цієї гри.",
-  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "Сумісні ігри запускаються з FSR від AMD замість власного апскейлера. Якщо гра аварійно закривається, він вимикається в ній для безпечного запуску."
+  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "Сумісні ігри запускаються з FSR від AMD замість власного апскейлера. Якщо гра аварійно закривається, він вимикається в ній для безпечного запуску.",
+  "Steam content": "Вміст Steam",
+  "Build ID": "ID збірки",
+  "Branch": "Гілка",
+  "Depots": "Депо",
+  "Depot {id}": "Депо {id}",
+  "Manifest {id}": "Маніфест {id}",
+  "Steam's record of this game couldn't be read": "Не вдалося прочитати дані Steam про цю гру"
 }

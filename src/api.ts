@@ -1,4 +1,4 @@
-import type { AccountsStatus, Achievement, AppChoice, ArtChoices, ArtKind, AudioDeviceKind, AudioEndpoints, CustomGameLocation, Details, Editions, Game, InstallProgress, Listing, StoreInstallChoice, StoreInstallOptions, PickEntry, Power, Quick, Running, SavedGameArtwork, Settings, StoreHit, StoreHome, StorePage, StoreShelf, Suggestion, XboxInstallVolume } from "./types";
+import type { AccountsStatus, Achievement, AppChoice, ArtChoices, ArtKind, AudioDeviceKind, AudioEndpoints, CustomGameLocation, Details, Editions, Game, InstallProgress, Listing, SteamContent, StoreInstallChoice, StoreInstallOptions, PickEntry, Power, Quick, Running, SavedGameArtwork, Settings, StoreHit, StoreHome, StorePage, StoreShelf, Suggestion, XboxInstallVolume } from "./types";
 import { mockApi } from "./mock";
 import type { SpatialAudio } from "./types";
 import { steamLanguage } from "./i18n";
@@ -53,6 +53,8 @@ export interface Api {
   /** Checks a Steam game's files with Aurelia's Steam session and repairs what differs; progress comes as
    *  "install-progress", the result as "steam-files-checked". */
   steamVerifyGame(id: string): Promise<void>;
+  /** The build, branch and depots of an installed Steam game. */
+  steamContent(id: string): Promise<SteamContent>;
   /** Puts these updates in Steam's own queue now, scheduled ones included; answers the ids Steam took. */
   queueSteamUpdates(ids: string[]): Promise<string[]>;
   /** Resumes a download Steam has paused. */
@@ -279,6 +281,7 @@ const tauriApi: Api = {
   startManagedUpdate: (gameId, expectedVersion) => call("start_managed_update", { gameId, expectedVersion }),
   startSteamUpdate: (id) => call("start_steam_update", { id }),
   steamVerifyGame: (id) => call("steam_verify_game", { id }),
+  steamContent: (id) => call("steam_content", { id }),
   queueSteamUpdates: (ids) => call("queue_steam_updates", { ids }),
   resumeSteamTransfer: (id) => call("resume_steam_transfer", { id }),
   steamInstallCancelable: (id) => call("steam_install_cancelable", { id }),

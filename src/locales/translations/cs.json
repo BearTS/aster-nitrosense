@@ -5700,5 +5700,12 @@
   "Text color": "Barva textu",
   "Background opacity": "Krytí pozadí",
   "Shows notifications, the Control Center and the performance overlay even over games in exclusive fullscreen. If a game has an anti-cheat or causes problems, turn it off in its Properties.": "Zobrazuje oznámení, Ovládací centrum a překryv s výkonem i přes hry v exkluzivním režimu celé obrazovky. Pokud má hra anti-cheat nebo dělá problémy, vypněte ho v jejích Vlastnostech.",
-  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "Kompatibilní hry se spouštějí s FSR od AMD místo vlastního upscaleru. Když hra spadne, vypne se u ní, aby se spustila bezpečně."
+  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "Kompatibilní hry se spouštějí s FSR od AMD místo vlastního upscaleru. Když hra spadne, vypne se u ní, aby se spustila bezpečně.",
+  "Steam content": "Obsah ze Steamu",
+  "Build ID": "ID sestavení",
+  "Branch": "Větev",
+  "Depots": "Depoty",
+  "Depot {id}": "Depot {id}",
+  "Manifest {id}": "Manifest {id}",
+  "Steam's record of this game couldn't be read": "Data Steamu o této hře se nepodařilo přečíst"
 }

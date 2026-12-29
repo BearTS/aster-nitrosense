@@ -34,6 +34,7 @@ import { mergeGameMetadata } from "../components/GameMetadataEditor";
 import { useDetailsThemeCover } from "../components/GameTheme";
 import { TrailerSurface } from "../components/TrailerSurface";
 import { PackagePicker } from "../components/PackagePicker";
+import { SteamContentPanel } from "../components/SteamContentPanel";
 import { StoreInstallDialog } from "../components/StoreInstallDialog";
 import { topActionScroll, useScrollFocus } from "../hooks";
 import { errorText, locale, steamLanguage, t } from "../i18n";
@@ -518,6 +519,8 @@ export function Details() {
   // A GOG or Steam game's DLC, in the same list as a Store game's editions (Andrea, 21 Dec).
   const gameDlcs = useGameDlcs(game);
   const [pickingDlc, setPickingDlc] = useState(false);
+  const steamContent = useStore((s) => !!detailsId && s.steamContentId === detailsId);
+  const closeSteamContent = () => useStore.setState({ steamContentId: null });
   // Its languages too, so the game's Properties have them ready.
   useEffect(() => { prefetchGameExtras(game); }, [game?.id, game?.installed]); // eslint-disable-line react-hooks/exhaustive-deps
   const passTitle = useStore(() => !!game && isPassTitle(game));
@@ -566,6 +569,7 @@ export function Details() {
     setChoosing(null);
     setPickingEdition(false);
     setPickingDlc(false);
+    closeSteamContent();
     if (!detailsId) return;
     let live = true;
     void fetchGameInfo(detailsId, 30_000).catch(() => {}).then(() => { if (live) setInfoAsked(detailsId); });
@@ -738,8 +742,8 @@ export function Details() {
   const fullscreenOverlay = achievements || hasViewing;
   // Andrea, 10 Dec: the game's theme keeps playing over its pictures; only a video, which has its own sound, stops it.
   // Andrea, 11 Dec (E70): the game's theme goes on while its achievements are open over the page.
-  useDetailsThemeCover(detailsId, viewing?.kind === "video" || !!choosing || pickingEdition || pickingDlc || uninstalling || !!askingInstall);
-  useScreenEntry(fullscreenOverlay || choosing || pickingEdition || pickingDlc ? null : game?.id ?? null, page);
+  useDetailsThemeCover(detailsId, viewing?.kind === "video" || !!choosing || pickingEdition || pickingDlc || steamContent || uninstalling || !!askingInstall);
+  useScreenEntry(fullscreenOverlay || choosing || pickingEdition || pickingDlc || steamContent ? null : game?.id ?? null, page);
   useLayoutEffect(() => {
     const closed = wasFullscreen.current && !fullscreenOverlay;
     wasFullscreen.current = fullscreenOverlay;
@@ -1172,6 +1176,10 @@ export function Details() {
         {pickingDlc && gameDlcs.length > 0 && (
           <EditionPicker key="dlc" found={dlcEditions(game, gameDlcs)} owned={Object.fromEntries(gameDlcs.map((dlc) => [dlc.id, dlc.owned]))}
             onClose={() => setPickingDlc(false)} onInstall={() => {}} use={dlcChoice(game, gameDlcs)} />
+        )}
+        {steamContent && game.installed && (
+          <SteamContentPanel key="steam-content" game={game} dlcs={gameDlcs} onClose={closeSteamContent}
+            onDlc={gameDlcs.length && !install && !move ? () => setPickingDlc(true) : undefined} />
         )}
         {choosing && (
           <PackagePicker key="packages" game={game} items={choosing.items} onClose={() => setChoosing(null)} onInstall={(packages, origin) => {

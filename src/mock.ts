@@ -617,6 +617,12 @@ export const mockApi: Api = {
   async startManagedUpdate() { throw new Error("Aster couldn't prepare this game update"); },
   async startSteamUpdate() { throw new Error("Steam's background update control isn't available"); },
   async steamVerifyGame() { throw new Error("The files couldn't be checked"); },
+  async steamContent() {
+    return { buildId: "19437602", branch: "beta", depots: [
+      { id: 292031, manifest: "7617088375292372759", sizeBytes: 52_418_330_112, dlcAppId: null },
+      { id: 378648, manifest: "2847719035526410338", sizeBytes: 1_954_210_816, dlcAppId: 378648 },
+    ] };
+  },
   // Steam takes the updates into its queue; the first downloads, then applies, the others wait in line.
   async queueSteamUpdates(ids) {
     await wait(300);

@@ -5672,5 +5672,12 @@
   "Text color": "Tekstin väri",
   "Background opacity": "Taustan peittävyys",
   "Shows notifications, the Control Center and the performance overlay even over games in exclusive fullscreen. If a game has an anti-cheat or causes problems, turn it off in its Properties.": "Näyttää ilmoitukset, Ohjauskeskuksen ja suorituskyky-overlayn myös yksinomaista koko näytön tilaa käyttävien pelien päällä. Jos pelissä on huijauksenesto tai se aiheuttaa ongelmia, poista se käytöstä pelin Ominaisuuksista.",
-  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "Yhteensopivat pelit käynnistyvät AMD:n FSR:llä oman skaalaimensa sijaan. Jos peli kaatuu, se poistetaan siinä käytöstä, jotta peli käynnistyy turvallisesti."
+  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "Yhteensopivat pelit käynnistyvät AMD:n FSR:llä oman skaalaimensa sijaan. Jos peli kaatuu, se poistetaan siinä käytöstä, jotta peli käynnistyy turvallisesti.",
+  "Steam content": "Steam-sisältö",
+  "Build ID": "Koontiversion tunnus",
+  "Branch": "Haara",
+  "Depots": "Varastot",
+  "Depot {id}": "Varasto {id}",
+  "Manifest {id}": "Manifesti {id}",
+  "Steam's record of this game couldn't be read": "Steamin tietoja tästä pelistä ei voitu lukea"
 }

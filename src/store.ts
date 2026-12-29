@@ -81,6 +81,8 @@ interface State {
   accountAsk: string | null;
   /** The game whose install dialog (folder and language) is open on its page. */
   installAsk: { id: string; packages?: string[]; anyway: boolean } | null;
+  /** The game whose Steam content panel is open on its page. */
+  steamContentId: string | null;
   /** A second removal can start before the first store replies. */
   uninstalling: string[];
   loaded: boolean;
@@ -168,6 +170,7 @@ export const useStore = create<State>(() => ({
   cancelAsk: null,
   accountAsk: null,
   installAsk: null,
+  steamContentId: null,
   uninstalling: [],
   loaded: false,
   scanning: false,

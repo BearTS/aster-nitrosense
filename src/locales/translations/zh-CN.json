@@ -5654,5 +5654,12 @@
   "Text color": "文字颜色",
   "Background opacity": "背景不透明度",
   "Shows notifications, the Control Center and the performance overlay even over games in exclusive fullscreen. If a game has an anti-cheat or causes problems, turn it off in its Properties.": "即使游戏处于独占全屏，也能在其上方显示通知、控制中心和性能叠加层。如果某个游戏带有反作弊或出现问题，请在该游戏的属性中将其关闭。",
-  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "兼容的游戏会用 AMD 的 FSR 代替自带的超分辨率启动。如果某个游戏崩溃，会在该游戏中关闭 FSR，以便安全启动。"
+  "Compatible games start with AMD's FSR in place of their own upscaler. A game that crashes turns it off to start safely.": "兼容的游戏会用 AMD 的 FSR 代替自带的超分辨率启动。如果某个游戏崩溃，会在该游戏中关闭 FSR，以便安全启动。",
+  "Steam content": "Steam 内容",
+  "Build ID": "构建 ID",
+  "Branch": "分支",
+  "Depots": "Depot 列表",
+  "Depot {id}": "Depot {id}",
+  "Manifest {id}": "清单 {id}",
+  "Steam's record of this game couldn't be read": "无法读取 Steam 中有关此游戏的数据"
 }
