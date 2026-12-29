@@ -5862,6 +5862,8 @@ static PACKAGE_APP: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64:
 pub(crate) enum PackageRequest {
     Game(u64),
     App(u64),
+    /// A streaming host capturing the screen (gaming_mode.rs).
+    Stream,
 }
 
 #[cfg(windows)]
@@ -5870,6 +5872,7 @@ impl PackageRequest {
         match self {
             Self::Game(serial) => game(serial),
             Self::App(serial) => serial != 0 && serial == pending_app && app(serial),
+            Self::Stream => crate::gaming_mode::stream_needs_desktop(),
         }
     }
 

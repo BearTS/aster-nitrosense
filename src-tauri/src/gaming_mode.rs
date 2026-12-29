@@ -70,7 +70,7 @@ impl PackageLease {
             let mut users = PACKAGE_USERS.lock().unwrap_or_else(|e| e.into_inner());
             if !users.processes.contains(&(pid, born)) { return; }
             users.processes.retain(|&identity| identity != (pid, born));
-            if !users.idle(crate::launch_curtain::live_process_creation) { return; }
+            if stream_needs_desktop() || !users.idle(crate::launch_curtain::live_process_creation) { return; }
             drop(users);
             crate::shell_mode::retire_game_desktop(Some(exited));
             if !crate::shell_mode::desktop_open() { session::uncover_taskbars(); }
@@ -140,8 +140,8 @@ pub fn streaming_session() -> bool {
         if let Some((at, streaming)) = *last {
             if at.elapsed() < Duration::from_secs(2) { return streaming; }
         }
-        let (host, launched_by_host) = stream_host::running();
-        let streaming = host && (launched_by_host || crate::display_modes::virtual_display_attached());
+        let stream_host::Running { host, launched_by_host, capturing } = stream_host::running();
+        let streaming = host && (launched_by_host || capturing || crate::display_modes::virtual_display_attached());
         if (*last).is_none_or(|(_, previous)| previous != streaming) {
             crate::log::info(if streaming { "stream session detected: pausing service and display changes" } else { "stream session not detected" });
         }
@@ -152,10 +152,62 @@ pub fn streaming_session() -> bool {
     { false }
 }
 
+/// Whether Gaming Mode has to keep a Windows desktop behind it. When Aster is the shell there is no Explorer, and
+/// a host that captures through Windows Graphics Capture (Vibepollo's default) then streams a black screen.
+#[cfg(windows)]
+pub(crate) fn stream_needs_desktop() -> bool { ACTIVE.load(Ordering::Acquire) && STREAM_DESKTOP.load(Ordering::Acquire) }
+
+#[cfg(windows)]
+static STREAM_DESKTOP: AtomicBool = AtomicBool::new(false);
+
+/// When that desktop is opened and how long it stays.
+#[cfg(windows)]
+#[derive(Default)]
+struct StreamDesktop { seen: Option<Instant>, retry: Option<Instant>, failures: u8 }
+
+#[cfg(windows)]
+impl StreamDesktop {
+    /// A client that reconnects, or a host that starts its capture again, finds the desktop still there.
+    const LINGER: Duration = Duration::from_secs(30);
+    const RETRY: Duration = Duration::from_secs(20);
+    const ATTEMPTS: u8 = 3;
+
+    /// Whether the stream still needs the desktop.
+    fn needed(&mut self, now: Instant, streaming: bool) -> bool {
+        if streaming { self.seen = Some(now); }
+        let needed = self.seen.is_some_and(|seen| now.saturating_duration_since(seen) < Self::LINGER);
+        if !needed { *self = Self::default(); }
+        needed
+    }
+
+    /// Whether to open it now. After a few failures the stream goes on as it is.
+    fn due(&self, now: Instant) -> bool {
+        self.seen.is_some() && self.failures < Self::ATTEMPTS && self.retry.is_none_or(|retry| now >= retry)
+    }
+
+    fn opened(&mut self, now: Instant, worked: bool) {
+        if worked { self.failures = 0; } else { self.failures += 1; }
+        self.retry = Some(now + Self::RETRY);
+    }
+}
+
+/// The desktop of packaged games: the taskbar stays covered and Gaming Mode goes on.
+#[cfg(windows)]
+fn open_stream_desktop() -> Result<(), String> {
+    join_package(&PACKAGE_OPEN, || stream_needs_desktop() && !crate::shell_mode::desktop_open(), || {
+        let _change = try_mode_change(&MODE_CHANGE).ok_or("Aster is already switching modes")?;
+        if !ACTIVE.load(Ordering::Acquire) { return Ok(()); }
+        crate::log::info("stream: opening the Windows desktop behind Gaming Mode for the capture");
+        let result = crate::shell_mode::open_game_desktop(crate::launcher::PackageRequest::Stream);
+        if crate::shell_mode::game_desktop(true) { session::cover_taskbars(); }
+        result
+    }).map(|_| ())
+}
+
 /// Whether a Sunshine-family host process runs, streaming or not.
 #[cfg(windows)]
 pub fn stream_host_running() -> bool {
-    stream_host::running().0
+    stream_host::running().host
 }
 
 #[cfg(windows)]
@@ -166,31 +218,44 @@ mod stream_host {
     };
 
     const HOSTS: [&str; 4] = ["sunshine.exe", "apollo.exe", "vibepollo.exe", "vibeshine.exe"];
+    /// Runs in the person's session only while Vibepollo or Vibeshine capture the screen.
+    const CAPTURE: &str = "sunshine_wgc_capture.exe";
 
-    fn host(name: &[u16]) -> bool {
-        let end = name.iter().position(|unit| *unit == 0).unwrap_or(name.len());
-        let name = String::from_utf16_lossy(&name[..end]).to_ascii_lowercase();
-        HOSTS.contains(&name.as_str())
+    #[derive(Clone, Copy, Default)]
+    pub(super) struct Running {
+        /// A host process is running.
+        pub(super) host: bool,
+        /// Aster's parent process is that host.
+        pub(super) launched_by_host: bool,
+        /// The host's capture helper is running.
+        pub(super) capturing: bool,
     }
 
-    /// (a host process is running, Aster's parent process is that host)
-    pub(super) fn running() -> (bool, bool) {
+    fn name(name: &[u16]) -> String {
+        let end = name.iter().position(|unit| *unit == 0).unwrap_or(name.len());
+        String::from_utf16_lossy(&name[..end]).to_ascii_lowercase()
+    }
+
+    pub(super) fn running() -> Running {
         let own = std::process::id();
         let mut hosts = Vec::new();
         let mut parent = None;
+        let mut capturing = false;
         unsafe {
             let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-            if snapshot == INVALID_HANDLE_VALUE || snapshot.is_null() { return (false, false); }
+            if snapshot == INVALID_HANDLE_VALUE || snapshot.is_null() { return Running::default(); }
             let mut entry = PROCESSENTRY32W { dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
             let mut more = Process32FirstW(snapshot, &mut entry) != 0;
             while more {
-                if host(&entry.szExeFile) { hosts.push(entry.th32ProcessID); }
+                let name = name(&entry.szExeFile);
+                if HOSTS.contains(&name.as_str()) { hosts.push(entry.th32ProcessID); }
+                capturing |= name == CAPTURE;
                 if entry.th32ProcessID == own { parent = Some(entry.th32ParentProcessID); }
                 more = Process32NextW(snapshot, &mut entry) != 0;
             }
             CloseHandle(snapshot);
         }
-        (!hosts.is_empty(), parent.is_some_and(|parent| hosts.contains(&parent)))
+        Running { host: !hosts.is_empty(), launched_by_host: parent.is_some_and(|parent| hosts.contains(&parent)), capturing }
     }
 }
 
@@ -453,15 +518,25 @@ fn detect_desktop_return(app: AppHandle) {
     std::thread::spawn(move || {
         let mut next_retire = Instant::now();
         let mut retaken = 0;
+        let mut stream = StreamDesktop::default();
         while ACTIVE.load(Ordering::Acquire) {
             std::thread::sleep(std::time::Duration::from_millis(500));
-            if !crate::shell_mode::desktop_open() { continue; }
+            let needed = stream.needed(Instant::now(), streaming_session());
+            STREAM_DESKTOP.store(needed, Ordering::Release);
+            if !crate::shell_mode::desktop_open() {
+                if needed && stream.due(Instant::now()) {
+                    let opened = open_stream_desktop();
+                    if let Err(error) = &opened { crate::log::warn(&format!("stream: the Windows desktop did not open: {error}")); }
+                    stream.opened(Instant::now(), opened.is_ok());
+                }
+                continue;
+            }
             let Some(_joining) = try_mode_change(&PACKAGE_OPEN) else { continue };
             let Some(_change) = try_mode_change(&MODE_CHANGE) else { continue };
             if ACTIVE.load(Ordering::Acquire) && crate::shell_mode::desktop_open() {
                 if crate::shell_mode::game_desktop(true) {
                     session::cover_taskbars();
-                    if Instant::now() >= next_retire
+                    if !needed && Instant::now() >= next_retire
                         && app.state::<crate::store::AppState>().running.try_lock().is_ok_and(|running| running.is_empty())
                         && PACKAGE_USERS.lock().unwrap_or_else(|e| e.into_inner()).idle(crate::launch_curtain::live_process_creation) {
                         crate::shell_mode::retire_game_desktop(None);
@@ -701,6 +776,39 @@ fn startup_executable(path: &str) -> bool {
 #[cfg(all(windows, test))]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn a_stream_keeps_its_desktop_through_a_reconnection_and_then_lets_it_go() {
+        let (start, second) = (Instant::now(), Duration::from_secs(1));
+        let mut stream = StreamDesktop::default();
+        assert!(!stream.needed(start, false) && !stream.due(start));
+        assert!(stream.needed(start, true) && stream.due(start));
+        stream.opened(start, true);
+        assert!(!stream.due(start + second));
+        assert!(stream.needed(start + second * 29, false));
+        assert!(stream.needed(start + second * 40, true));
+        assert!(!stream.needed(start + second * 90, false));
+        assert!(stream.seen.is_none() && !stream.due(start + second * 90));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_desktop_that_does_not_open_is_not_asked_for_ever() {
+        let start = Instant::now();
+        let mut stream = StreamDesktop::default();
+        let mut attempts = 0;
+        for tick in 0..600 {
+            let now = start + Duration::from_millis(500) * tick;
+            assert!(stream.needed(now, true));
+            if stream.due(now) { attempts += 1; stream.opened(now, false); }
+        }
+        assert_eq!(attempts, 3);
+        // The next stream starts afresh.
+        let later = start + Duration::from_secs(600);
+        assert!(!stream.needed(later, false));
+        assert!(stream.needed(later, true) && stream.due(later));
+    }
 
     #[test]
     fn package_users_include_pending_activations_and_each_distinct_process_lifetime() {
