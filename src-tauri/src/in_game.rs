@@ -250,19 +250,17 @@ fn never_guarded(game: &crate::model::Game) -> bool {
 
 /// VAC leaves no file, and a page kept from an older Aster does not say: Steam is asked, for this answer alone.
 /// None when Steam did not answer: that is not a «no».
-fn asked_of_steam(app: &AppHandle, game: &crate::model::Game) -> Option<bool> {
+pub(crate) fn asked_of_steam(app: &AppHandle, game: &crate::model::Game, patience: Duration) -> Option<bool> {
     let Some(appid) = game.steam_app_id.filter(|_| game.source == "steam" && !never_guarded(game)) else { return Some(false) };
     let told = app.state::<AppState>().cache.lock().unwrap_or_else(|error| error.into_inner())
         .details.get(&appid).is_some_and(|page| page.get("antiCheat").is_some());
     if told { return Some(false); }
-    let page = tauri::async_runtime::block_on(async {
-        tokio::time::timeout(Duration::from_secs(6), crate::art::steam_details(appid, "english")).await.ok().flatten()
-    })?;
-    page.get("antiCheat")?.as_bool()
+    if patience.is_zero() { return None; }
+    tauri::async_runtime::block_on(async { tokio::time::timeout(patience, crate::art::steam_anti_cheat(appid)).await.ok().flatten() })
 }
 
 /// The game comes with an anti-cheat: in its folder, elsewhere on the PC, or by Steam's own page (VAC has no files).
-fn has_guard(app: &AppHandle, game: &crate::model::Game) -> bool {
+pub(crate) fn has_guard(app: &AppHandle, game: &crate::model::Game) -> bool {
     if never_guarded(game) { return false; }
     if game.exe_names.iter().any(|name| crate::setup_pad::watched_elsewhere(name)) { return true; }
     if let crate::model::Launch::Exe { path, .. } = &game.launch {
@@ -283,7 +281,7 @@ pub(crate) fn look_at(app: &AppHandle, id: &str) {
         if !guard_known(&own).is_some_and(|(_, seen)| seen) {
             if let Some(game) = crate::find_game(&app.state::<AppState>(), &own) {
                 // Without an answer from Steam Aster stays out, and asks again at the next launch.
-                let guarded = has_guard(&app, &game) || asked_of_steam(&app, &game).unwrap_or_else(|| {
+                let guarded = has_guard(&app, &game) || asked_of_steam(&app, &game, Duration::from_secs(6)).unwrap_or_else(|| {
                     crate::log::info(&format!("in game: Steam did not say whether {own} has an anti-cheat"));
                     guard_known(&own).is_none_or(|(guarded, _)| guarded)
                 });
@@ -1672,8 +1670,10 @@ fn refused(app: &AppHandle, front: HWND, pid: u32) -> Answer {
     let Some(modules) = modules(pid) else { return No("its libraries could not be read") };
     if let Some(why) = already_inside(&modules) { return No(why) }
     // One that is only seen here: in the folder of the program itself, or already at work in it.
-    if crate::launcher::compositor_choice(app, &id).is_none()
-        && (crate::setup_pad::anti_cheat(Path::new(&exe)).is_some() || modules.iter().any(|(name, _)| crate::setup_pad::anti_cheat_name(name))) {
+    // At work OptiScaler stays out for good, whatever was chosen here; a file beside the program may be an old leftover.
+    let at_work = modules.iter().any(|(name, _)| crate::setup_pad::anti_cheat_name(name));
+    if at_work { crate::optiscaler::seen_at_work(app, &id); }
+    if crate::launcher::compositor_choice(app, &id).is_none() && (at_work || crate::setup_pad::anti_cheat(Path::new(&exe)).is_some()) {
         guard_found(&id, true, true);
         return Later("it has an anti-cheat")
     }
